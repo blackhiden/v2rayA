@@ -29,6 +29,8 @@ export interface TouchServer {
   connected?: boolean;
   disableReason?: string;
   protocol?: string;
+  /** canonical transport from the service; older services omit it */
+  transport?: string;
   security?: string;
   encryptions?: string[];
 }
@@ -99,13 +101,33 @@ export type Setting = Record<string, unknown> & {
    */
   dnsMode?: string;
   dnsHijack?: string;
+  bulkAddExcludedProtocols?: string[];
+  bulkAddExcludedTransports?: string[];
 };
+
+/** the service-owned catalog shown by the bulk-add exclusion dialog */
+export interface BulkAddExclusionOptions {
+  protocols: string[];
+  transports: string[];
+  alwaysExcluded: {
+    protocols: string[];
+    transports: string[];
+    policies: { value: string; reason: string }[];
+  };
+}
+
+/** the only body PUT /bulkAddExclusions accepts */
+export interface BulkAddExclusionsBody {
+  bulkAddExcludedProtocols: string[];
+  bulkAddExcludedTransports: string[];
+}
 
 /** GET /setting */
 export interface SettingResponse {
   setting: Setting;
   localGFWListVersion: string;
   localGeositeVersion: string;
+  bulkAddExclusionOptions?: BulkAddExclusionOptions;
 }
 
 /** configure.Ports */

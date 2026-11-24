@@ -12,7 +12,7 @@ import {
 } from "@/api";
 import type { Setting, VersionResponse } from "@/api/types";
 import DialogHost from "@/components/hosts/DialogHost.vue";
-import { closeAllDialogs } from "@/composables/useDialog";
+import { closeAllDialogs, dialogState } from "@/composables/useDialog";
 import { useAppStore } from "@/stores/app";
 import { mountWithApp } from "@/test/mount";
 import SettingsView from "../SettingsView.vue";
@@ -21,6 +21,7 @@ vi.mock("@/api", () => ({
   getSetting: vi.fn(),
   getRemoteGFWListVersion: vi.fn(),
   putSetting: vi.fn(),
+  putBulkAddExclusions: vi.fn(),
   getDnsRules: vi.fn(),
   getOutbounds: vi.fn(),
   putDnsRules: vi.fn(),
@@ -56,9 +57,28 @@ let wrapper: VueWrapper;
 beforeEach(() => {
   vi.mocked(getSetting).mockResolvedValue({
     // the DNS mode is the service's, and the settings page never sends it back
-    setting: { ...loaded, dnsMode: "service" },
+    setting: {
+      ...loaded,
+      dnsMode: "service",
+      bulkAddExcludedProtocols: ["vmess"],
+      bulkAddExcludedTransports: ["httpupgrade"],
+    },
     localGFWListVersion: "2026-09-15",
     localGeositeVersion: "",
+    bulkAddExclusionOptions: {
+      protocols: ["vmess", "vless"],
+      transports: ["tcp", "xhttp", "httpupgrade"],
+      alwaysExcluded: {
+        protocols: [],
+        transports: ["xhttp"],
+        policies: [
+          {
+            value: "insecure-vmess-vless",
+            reason: "insecure combinations are always excluded",
+          },
+        ],
+      },
+    },
   });
   vi.mocked(getRemoteGFWListVersion).mockResolvedValue({
     remoteGFWListVersion: "2026-09-15",
@@ -187,6 +207,44 @@ describe("settings list", () => {
     const body = vi.mocked(putSetting).mock.calls[0][0];
     expect(body).not.toHaveProperty("dnsMode");
     expect(body).not.toHaveProperty("dnsHijack");
+  });
+
+  test("opens the bulk add exclusions dialog without adding its fields to the main form", async () => {
+    await mountPage();
+    const row = wrapper
+      .findAll(".v-list-item")
+      .find(
+        (item) =>
+          item.find(".v-list-item-title").text() === "Bulk Add Exclusions",
+      );
+    expect(row).toBeDefined();
+    await row!.trigger("click");
+    await flushPromises();
+    const entry = dialogState.stack.at(-1);
+    expect(entry?.component.name).toBe("BulkAddExclusionsDialog");
+    expect(entry?.props).toEqual({
+      protocols: ["vmess", "vless"],
+      transports: ["tcp", "xhttp", "httpupgrade"],
+      excludedProtocols: ["vmess"],
+      excludedTransports: ["httpupgrade"],
+      alwaysExcluded: {
+        protocols: [],
+        transports: ["xhttp"],
+        policies: [
+          {
+            value: "insecure-vmess-vless",
+            reason: "insecure combinations are always excluded",
+          },
+        ],
+      },
+    });
+    closeAllDialogs();
+    await flushPromises();
+    await wrapper.get('button[type="submit"]').trigger("click");
+    await flushPromises();
+    const body = vi.mocked(putSetting).mock.calls[0][0];
+    expect(body).not.toHaveProperty("bulkAddExcludedProtocols");
+    expect(body).not.toHaveProperty("bulkAddExcludedTransports");
   });
 
   test("opens the existing About content as a dismissible dialog", async () => {

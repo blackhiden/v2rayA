@@ -733,6 +733,44 @@ export default {
     "MUX_RANGE": "无效的 MUX 并发值：{value}",
     "CUSTOM_INBOUND_INVALID": "自定义入站 {field} 无效：{value}"
   },
+  "bulkAddExclusions": {
+    "title": "批量添加排除项",
+    "hint": "选择不希望“按时延批量添加”加入的协议与传输方式。该选择适用于所有添加节点的路径。",
+    "protocols": "协议",
+    "transports": "传输方式",
+    "alwaysExcluded": "始终排除",
+    "alwaysNote": "始终排除。这些条目仅作说明，无法更改。",
+    "protocol": {
+      "vmess": "VMess",
+      "vless": "VLESS",
+      "shadowsocks": "Shadowsocks",
+      "shadowsocksr": "ShadowsocksR",
+      "trojan": "Trojan",
+      "hysteria2": "Hysteria2",
+      "tuic": "TUIC",
+      "juicity": "Juicity",
+      "anytls": "AnyTLS",
+      "wireguard": "WireGuard",
+      "socks": "SOCKS",
+      "http": "HTTP",
+      "plugin": "插件"
+    },
+    "transport": {
+      "tcp": "TCP",
+      "ws": "WebSocket",
+      "grpc": "gRPC",
+      "xhttp": "XHTTP",
+      "httpupgrade": "HTTP Upgrade",
+      "h2": "HTTP/2",
+      "http": "HTTP",
+      "kcp": "mKCP",
+      "quic": "QUIC"
+    },
+    "always": {
+      "xhttp": "XHTTP",
+      "insecure-vmess-vless": "不安全的 VMess/VLESS"
+    }
+  },
   "bulkAddByLatency": {
     "title": "按时延批量添加节点",
     "messages": {

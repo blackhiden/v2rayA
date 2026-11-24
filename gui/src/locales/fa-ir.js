@@ -733,6 +733,44 @@ export default {
     "MUX_RANGE": "مقدار هم‌زمانی MUX نامعتبر است: {value}",
     "CUSTOM_INBOUND_INVALID": "مقدار {field} در ورودی سفارشی نامعتبر است: {value}"
   },
+  "bulkAddExclusions": {
+    "title": "استثناهای افزودن دسته‌ای",
+    "hint": "پروتکل‌ها و انتقال‌هایی را که نمیخواهید در «افزودن دسته‌ای بر اساس تأخیر» اضافه شوند، کنار بگذارید. این انتخاب بر همهٔ مسیرهای افزودن گره اعمال میشود.",
+    "protocols": "پروتکلها",
+    "transports": "انتقالها",
+    "alwaysExcluded": "همیشه مستثنا",
+    "alwaysNote": "همیشه مستثنا. این موارد فقط جنبهٔ اطلاعرسانی دارند و قابل تغییر نیستند.",
+    "protocol": {
+      "vmess": "VMess",
+      "vless": "VLESS",
+      "shadowsocks": "Shadowsocks",
+      "shadowsocksr": "ShadowsocksR",
+      "trojan": "Trojan",
+      "hysteria2": "Hysteria2",
+      "tuic": "TUIC",
+      "juicity": "Juicity",
+      "anytls": "AnyTLS",
+      "wireguard": "WireGuard",
+      "socks": "SOCKS",
+      "http": "HTTP",
+      "plugin": "افزونه"
+    },
+    "transport": {
+      "tcp": "TCP",
+      "ws": "WebSocket",
+      "grpc": "gRPC",
+      "xhttp": "XHTTP",
+      "httpupgrade": "HTTP Upgrade",
+      "h2": "HTTP/2",
+      "http": "HTTP",
+      "kcp": "mKCP",
+      "quic": "QUIC"
+    },
+    "always": {
+      "xhttp": "XHTTP",
+      "insecure-vmess-vless": "VMess/VLESS ناایمن"
+    }
+  },
   "bulkAddByLatency": {
     "title": "افزودن دسته‌ای بر اساس تاخیر",
     "messages": {

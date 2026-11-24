@@ -733,6 +733,44 @@ export default {
     "MUX_RANGE": "Недопустимое значение параллелизма MUX: {value}",
     "CUSTOM_INBOUND_INVALID": "Недопустимое значение поля {field} пользовательского входящего подключения: {value}"
   },
+  "bulkAddExclusions": {
+    "title": "Исключения массового добавления",
+    "hint": "Исключите протоколы и транспорты, которые не должны добавляться массовым добавлением по задержке. Выбор действует для всех способов добавления узлов.",
+    "protocols": "Протоколы",
+    "transports": "Транспорты",
+    "alwaysExcluded": "Всегда исключено",
+    "alwaysNote": "Всегда исключено. Эти записи приведены для справки и не изменяются.",
+    "protocol": {
+      "vmess": "VMess",
+      "vless": "VLESS",
+      "shadowsocks": "Shadowsocks",
+      "shadowsocksr": "ShadowsocksR",
+      "trojan": "Trojan",
+      "hysteria2": "Hysteria2",
+      "tuic": "TUIC",
+      "juicity": "Juicity",
+      "anytls": "AnyTLS",
+      "wireguard": "WireGuard",
+      "socks": "SOCKS",
+      "http": "HTTP",
+      "plugin": "Плагин"
+    },
+    "transport": {
+      "tcp": "TCP",
+      "ws": "WebSocket",
+      "grpc": "gRPC",
+      "xhttp": "XHTTP",
+      "httpupgrade": "HTTP Upgrade",
+      "h2": "HTTP/2",
+      "http": "HTTP",
+      "kcp": "mKCP",
+      "quic": "QUIC"
+    },
+    "always": {
+      "xhttp": "XHTTP",
+      "insecure-vmess-vless": "Небезопасные VMess/VLESS"
+    }
+  },
   "bulkAddByLatency": {
     "title": "Массовое добавление по задержке",
     "messages": {

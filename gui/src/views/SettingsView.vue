@@ -11,6 +11,7 @@ import {
   useUnsavedGuard,
 } from "@/composables";
 import DocsLink from "@/components/DocsLink.vue";
+import BulkAddExclusionsDialog from "@/dialogs/settings/BulkAddExclusions.vue";
 import CustomInboundDialog from "@/dialogs/settings/CustomInbound.vue";
 import DnsDialog from "@/dialogs/settings/Dns.vue";
 import DomainsExcludedDialog from "@/dialogs/settings/DomainsExcluded.vue";
@@ -48,6 +49,9 @@ const {
   localGFWListVersion,
   localGeositeVersion,
   remoteGFWListVersion,
+  bulkAddExcludedProtocols,
+  bulkAddExcludedTransports,
+  bulkAddExclusionOptions,
 } = settings;
 const saving = ref(false);
 const formRef = ref<{ validate(): Promise<{ valid: boolean }> } | null>(null);
@@ -181,6 +185,21 @@ const openDns = () => open(DnsDialog, {}, { width: 640 });
 const openPorts = () => open(PortsDialog, {}, { width: 520 });
 const openInbounds = () => open(CustomInboundDialog, {}, { width: 640 });
 const openAbout = () => open(AboutDialog, {}, { width: 840 });
+
+async function openBulkAddExclusions() {
+  const changed = await open<boolean>(
+    BulkAddExclusionsDialog,
+    {
+      protocols: bulkAddExclusionOptions.value.protocols,
+      transports: bulkAddExclusionOptions.value.transports,
+      excludedProtocols: bulkAddExcludedProtocols.value,
+      excludedTransports: bulkAddExcludedTransports.value,
+      alwaysExcluded: bulkAddExclusionOptions.value.alwaysExcluded,
+    },
+    { width: 640 },
+  ).result;
+  if (changed) settings.load().catch(() => {});
+}
 
 async function save() {
   const check = await formRef.value?.validate();
@@ -433,6 +452,12 @@ defineExpose({ sync: () => settings.load() });
           :hint="t('customInbound.hint')"
           action
           @click="openInbounds"
+        />
+        <SettingRow
+          :title="t('bulkAddExclusions.title')"
+          :hint="t('bulkAddExclusions.hint')"
+          action
+          @click="openBulkAddExclusions"
         />
         <SettingRow
           :title="t('dns.title')"
