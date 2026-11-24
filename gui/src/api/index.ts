@@ -1,4 +1,4 @@
-// One function per backend operation (method + path), 40 in all, named
+// One function per backend operation (method + path), 41 in all, named
 // <method><Path>. Bodies and queries are what the old components sent, so
 // the recorded requests match byte for byte; types narrow them where the
 // backend's Go types are known (types.ts) and stay open elsewhere.
@@ -10,6 +10,7 @@ export interface RequestOptions {
   timeout?: number;
 }
 import type {
+  BulkAddExclusionsBody,
   CustomInbound,
   Param,
   DnsRule,
@@ -142,7 +143,6 @@ export const bulkRemoveByLatency = (body: {
   serversToCheck: { id: number; _type: string; sub: number }[];
 }) => call<unknown>({ url: "bulkRemoveByLatency", method: "post", data: body });
 
-
 // ---- settings ------------------------------------------------------------------
 export const getSetting = () =>
   call<SettingResponse>({ url: "setting", method: "get" });
@@ -150,6 +150,10 @@ export const getSetting = () =>
 // one decision may send only that field; the rest keeps its stored value.
 export const putSetting = (setting: Partial<Setting>, o: RequestOptions = {}) =>
   call<unknown>({ url: "setting", method: "put", data: setting, ...o });
+// A narrow write for the exclusion checkboxes: it persists the two arrays
+// without applying the rest of the settings or restarting the core.
+export const putBulkAddExclusions = (body: BulkAddExclusionsBody) =>
+  call<unknown>({ url: "bulkAddExclusions", method: "put", data: body });
 export const getPorts = () => call<Ports>({ url: "ports", method: "get" });
 export const putPorts = (ports: Ports) =>
   call<unknown>({ url: "ports", method: "put", data: ports });

@@ -733,6 +733,44 @@ export default {
     "MUX_RANGE": "잘못된 MUX 동시성 값: {value}",
     "CUSTOM_INBOUND_INVALID": "잘못된 사용자 지정 인바운드 {field}: {value}"
   },
+  "bulkAddExclusions": {
+    "title": "일괄 추가 제외 항목",
+    "hint": "지연 시간별 일괄 추가에서 넣지 않을 프로토콜과 전송 방식을 선택하세요. 이 선택은 모든 노드 추가 경로에 적용됩니다.",
+    "protocols": "프로토콜",
+    "transports": "전송 방식",
+    "alwaysExcluded": "항상 제외됨",
+    "alwaysNote": "항상 제외됨. 이 항목은 안내용이며 변경할 수 없습니다.",
+    "protocol": {
+      "vmess": "VMess",
+      "vless": "VLESS",
+      "shadowsocks": "Shadowsocks",
+      "shadowsocksr": "ShadowsocksR",
+      "trojan": "Trojan",
+      "hysteria2": "Hysteria2",
+      "tuic": "TUIC",
+      "juicity": "Juicity",
+      "anytls": "AnyTLS",
+      "wireguard": "WireGuard",
+      "socks": "SOCKS",
+      "http": "HTTP",
+      "plugin": "플러그인"
+    },
+    "transport": {
+      "tcp": "TCP",
+      "ws": "WebSocket",
+      "grpc": "gRPC",
+      "xhttp": "XHTTP",
+      "httpupgrade": "HTTP Upgrade",
+      "h2": "HTTP/2",
+      "http": "HTTP",
+      "kcp": "mKCP",
+      "quic": "QUIC"
+    },
+    "always": {
+      "xhttp": "XHTTP",
+      "insecure-vmess-vless": "안전하지 않은 VMess/VLESS"
+    }
+  },
   "bulkAddByLatency": {
     "title": "지연 시간별 일괄 추가",
     "messages": {

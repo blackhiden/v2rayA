@@ -23,6 +23,9 @@ const srcDir = join(root, "src");
 // the prefix exists in en.
 const dynamicPrefixes = [
   "backend.",
+  "bulkAddExclusions.always.",
+  "bulkAddExclusions.protocol.",
+  "bulkAddExclusions.transport.",
   "docs.sections.",
   "routingA.templates.",
   "log.",

@@ -11,7 +11,7 @@ import {
   putSetting,
 } from "@/api";
 import { watchConnected } from "@/api/connect";
-import type { Setting } from "@/api/types";
+import type { BulkAddExclusionOptions, Setting } from "@/api/types";
 import { openLoading } from "@/composables/useLoading";
 import { useAppStore } from "@/stores/app";
 import { runningOf } from "@/views/nodes/model";
@@ -43,6 +43,12 @@ export const defaultForm = () => ({
 });
 export type SettingForm = ReturnType<typeof defaultForm>;
 
+const emptyBulkAddExclusionOptions = (): BulkAddExclusionOptions => ({
+  protocols: [],
+  transports: [],
+  alwaysExcluded: { protocols: [], transports: [], policies: [] },
+});
+
 /** what PUT /setting takes; the numbers are parsed, as the old dialog did */
 export function toRequest(form: SettingForm): Setting {
   return {
@@ -66,6 +72,13 @@ export function useSettings() {
   const localGFWListVersion = ref("");
   const localGeositeVersion = ref("");
   const remoteGFWListVersion = ref("");
+  // Read-only here: the exclusion dialog owns these fields and writes them
+  // through its own endpoint, so they never enter the main settings form.
+  const bulkAddExcludedProtocols = ref<string[]>([]);
+  const bulkAddExcludedTransports = ref<string[]>([]);
+  const bulkAddExclusionOptions = ref<BulkAddExclusionOptions>(
+    emptyBulkAddExclusionOptions(),
+  );
 
   async function load(): Promise<void> {
     const res = await getSetting();
@@ -75,6 +88,11 @@ export function useSettings() {
     }
     localGFWListVersion.value = res.localGFWListVersion ?? "";
     localGeositeVersion.value = res.localGeositeVersion ?? "";
+    bulkAddExcludedProtocols.value = res.setting.bulkAddExcludedProtocols ?? [];
+    bulkAddExcludedTransports.value =
+      res.setting.bulkAddExcludedTransports ?? [];
+    bulkAddExclusionOptions.value =
+      res.bulkAddExclusionOptions ?? emptyBulkAddExclusionOptions();
     if (store.lite) form.transparentType = "system_proxy";
     saved.value = JSON.stringify(form);
     ready.value = true;
@@ -122,6 +140,9 @@ export function useSettings() {
     localGFWListVersion,
     localGeositeVersion,
     remoteGFWListVersion,
+    bulkAddExcludedProtocols,
+    bulkAddExcludedTransports,
+    bulkAddExclusionOptions,
     load,
     loadRemoteVersion,
     save,

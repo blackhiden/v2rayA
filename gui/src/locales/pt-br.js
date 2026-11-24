@@ -733,6 +733,44 @@ export default {
     "MUX_RANGE": "Valor de concorrência do MUX inválido: {value}",
     "CUSTOM_INBOUND_INVALID": "Entrada personalizada inválida {field}: {value}"
   },
+  "bulkAddExclusions": {
+    "title": "Exclusões da adição em massa",
+    "hint": "Deixe de fora protocolos e transportes que você não quer que a adição em massa por latência inclua. A escolha vale para todos os caminhos de adição de nós.",
+    "protocols": "Protocolos",
+    "transports": "Transportes",
+    "alwaysExcluded": "Sempre excluído",
+    "alwaysNote": "Sempre excluído. Estas entradas são informativas e não podem ser alteradas.",
+    "protocol": {
+      "vmess": "VMess",
+      "vless": "VLESS",
+      "shadowsocks": "Shadowsocks",
+      "shadowsocksr": "ShadowsocksR",
+      "trojan": "Trojan",
+      "hysteria2": "Hysteria2",
+      "tuic": "TUIC",
+      "juicity": "Juicity",
+      "anytls": "AnyTLS",
+      "wireguard": "WireGuard",
+      "socks": "SOCKS",
+      "http": "HTTP",
+      "plugin": "Plugin"
+    },
+    "transport": {
+      "tcp": "TCP",
+      "ws": "WebSocket",
+      "grpc": "gRPC",
+      "xhttp": "XHTTP",
+      "httpupgrade": "HTTP Upgrade",
+      "h2": "HTTP/2",
+      "http": "HTTP",
+      "kcp": "mKCP",
+      "quic": "QUIC"
+    },
+    "always": {
+      "xhttp": "XHTTP",
+      "insecure-vmess-vless": "VMess/VLESS inseguro"
+    }
+  },
   "bulkAddByLatency": {
     "title": "Adicionar em Massa por Latência",
     "messages": {
