@@ -101,7 +101,7 @@ This document outlines the current development roadmap, known issues, technical 
 
 ## Planned Feature: Bulk Add Protocol and Transport Exclusions
 
-**Status:** Planned — no implementation work has been done for this feature.
+**Status:** Partially implemented — backend contract/persistence/transport metadata/enforcement and settings UI/localization were merged into `main`; node-add filtering/warnings, documentation, and final validation remain pending.
 **Feature domain:** Node management → Bulk Add by Latency (local preservation domain: `docs/MERGE-PRESERVATION.md`, Feature 5).
 **Planning source:** `docs/roadmap-creator.md`; user request reproduced there.
 
@@ -189,7 +189,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-001 — Define exclusion catalog, normalization, and setting fields
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`94bb98fd`).
 - **Objective:** Give the backend one authoritative definition of allowed values and defaults.
 - **Files affected:** `service/db/configure/bulkAddExclusions.go` (new), `service/db/configure/setting.go`, `service/db/configure/setting_test.go` or a new `bulk_add_exclusions_test.go`.
 - **Implementation details:** Add `BulkAddExcludedProtocols` and `BulkAddExcludedTransports` (`[]string`, JSON keys above) to `Setting`; initialize both to non-nil empty slices in `NewSetting()`. Add exported option slices, an `alwaysExcluded` descriptor (`protocols`, `transports`, and `policies` with `{ value, reason }`), and `NormalizeBulkAddExclusions(values []string, allowed []string) ([]string, error)` plus `IsBulkAddExcluded(setting *Setting, protocol, transport string) bool`. The `alwaysExcluded` descriptor contains `xhttp` in transports and `insecure-vmess-vless` in policies; it is display-only and never persisted. Normalization must lowercase, trim, deduplicate, map aliases, and reject values outside the catalog.
@@ -201,7 +201,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-002 — Expose values/options and add the narrow write endpoint
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`94bb98fd`).
 - **Objective:** Make `GET /api/setting` carry values and options, and save exclusions without restarting the core.
 - **Files affected:** `service/server/controller/setting.go`, `service/server/router/index.go`, `service/server/service/setting.go` (shared persistence helper if needed), `service/server/controller/setting_bulk_add_exclusions_test.go` (new).
 - **Implementation details:** In `GetSetting()`, add `bulkAddExclusionOptions` (protocols, transports, `alwaysExcluded`) to the success envelope. Add `PUT /api/bulkAddExclusions` registered as `auth.PUT("bulkAddExclusions", controller.PutBulkAddExclusions)`; the handler decodes only the two arrays, normalizes/validates them with the BAE-001 helpers, and writes with `configure.SetSetting()` without calling `service.UpdateSetting()`. Keep `PutSetting()`'s existing semantics for all other settings; if these fields are present there, normalize/validate them through the same helper so older clients remain safe.
@@ -213,7 +213,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-003 — Add canonical transport metadata to `/api/touch`
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`94bb98fd`).
 - **Objective:** Let the GUI match transports without parsing display strings.
 - **Files affected:** `service/kernel/touch/touch.go`, `service/kernel/serverObj/v2ray.go`, `service/kernel/touch/touch_test.go`, `service/kernel/serverObj/display_test.go` if a helper is added there.
 - **Implementation details:** Add `Transport string json:"transport,omitempty"` to `touch.Server`. Define a local optional interface (for example `transportProvider { GetTransport() string }`) in `touch.go` and set the field when a server implements it. Implement `(*V2Ray).GetTransport()` returning the normalized `Net` value. Do not change `ServerObj`.
@@ -225,7 +225,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-012 — Enforce exclusions in `PUT /api/outboundConnections`
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`94bb98fd`).
 - **Objective:** Make the backend authoritative so no client can bypass the user's exclusions.
 - **Files affected:** `service/server/controller/outbound.go`, `service/server/service/connect.go` or a new validation helper, `service/kernel/touch/touch.go` if a resolver helper is needed, `service/server/controller/outbound_exclusions_test.go` (new).
 - **Implementation details:** Before replacing connections, resolve each `Which` in the request to its `ServerObj`. Reject the whole request with an explicit error when the node has a non-empty `DisableReason()` or matches `configure.IsBulkAddExcluded()` for its normalized protocol/transport. Do not perform a partial update. Use the existing error envelope and include the rejected node identifiers in the message or params.
@@ -243,7 +243,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-004 — Extend GUI API types for options and transport
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`4cca9c93`).
 - **Objective:** Describe the new wire fields without loosening existing types.
 - **Files affected:** `gui/src/api/types.ts`, `gui/src/api/index.ts` if a typed helper is added.
 - **Implementation details:** Add `transport?: string` to `TouchServer`. Add `bulkAddExcludedProtocols?: string[]`, `bulkAddExcludedTransports?: string[]` to `Setting`, and `bulkAddExclusionOptions?: { protocols: string[]; transports: string[]; alwaysExcluded: { protocols: string[]; transports: string[]; policies: { value: string; reason: string }[] } }` to `SettingResponse`. Add `putBulkAddExclusions(body: { bulkAddExcludedProtocols: string[]; bulkAddExcludedTransports: string[] })` to `gui/src/api/index.ts` targeting `PUT /api/bulkAddExclusions`. Keep `getSetting()`/`putSetting()` unchanged.
@@ -255,7 +255,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-005 — Build the exclusion settings dialog
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`4cca9c93`).
 - **Objective:** Provide the checkbox UI requested by the user.
 - **Files affected:** `gui/src/dialogs/settings/BulkAddExclusions.vue` (new), `gui/src/dialogs/settings/BulkAddExclusions.spec.ts` (new).
 - **Implementation details:** Use `<script setup lang="ts">`, `v-card`, `v-checkbox-btn` (or `v-checkbox`) in three groups: protocols, transports, and **Always excluded**. Props: `protocols: string[]`, `transports: string[]`, `excludedProtocols: string[]`, `excludedTransports: string[]`, `alwaysExcluded: { protocols: string[]; transports: string[]; policies: { value: string; reason: string }[] }`. Render `xhttp` and the `insecure-vmess-vless` policy as checked, disabled checkboxes with an "Always excluded" note; they are not persisted and cannot be unchecked. Emit `close(saved?: boolean)`. Save with `putBulkAddExclusions({ bulkAddExcludedProtocols, bulkAddExcludedTransports })`; show `errorText(err)` through `useNotify()` on failure. Do not include any other setting field in the request.
@@ -267,7 +267,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-006 — Wire the dialog into SettingsView and all locales
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`4cca9c93`).
 - **Objective:** Make the setting discoverable and fully translated.
 - **Files affected:** `gui/src/views/SettingsView.vue`, `gui/src/views/settings/model.ts` (expose response options/values only; do not add them to `defaultForm`), `gui/src/locales/{en,zh,fa-ir,ko,pt-br,ru}.js`, `gui/scripts/i18n-check.mjs`, `gui/src/views/settings/SettingsView.spec.ts`.
 - **Implementation details:** Add a `SettingRow` action under the **More** section (title from `bulkAddExclusions.title`) that opens the new dialog with values/options from `getSetting()`. Add locale keys for title, hint, protocol/transport/always-excluded group labels, option labels, and the "Always excluded" note. Because option labels and policy reasons are chosen dynamically from backend values, add the prefixes `bulkAddExclusions.protocol.`, `bulkAddExclusions.transport.`, and `bulkAddExclusions.always.` to `dynamicPrefixes` in `i18n-check.mjs` rather than adding a prefix for each value. Update `SettingsView.spec.ts` to mock the new response fields and assert the main form save body still excludes them.
