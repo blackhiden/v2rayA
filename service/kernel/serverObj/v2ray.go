@@ -992,6 +992,12 @@ func (v *V2Ray) GetProtocol() string {
 	return v.Protocol
 }
 
+// GetTransport exposes the canonical transport for /api/touch without parsing
+// the display-oriented Net string on the client.
+func (v *V2Ray) GetTransport() string {
+	return NormalizeBulkAddValue(v.Net)
+}
+
 func (v *V2Ray) GetSecurity() string {
 	if v.TLS != "" && v.TLS != "none" {
 		return v.TLS

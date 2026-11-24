@@ -28,6 +28,7 @@ type Server struct {
 	Net           string              `json:"net"`
 	Security     string               `json:"security"`
 	Protocol      string              `json:"protocol"`
+	Transport     string              `json:"transport,omitempty"`
 	Encryptions   []string            `json:"encryptions"`
 	PingLatency   string              `json:"pingLatency"`
 	DisableReason string              `json:"disableReason,omitempty"`
@@ -60,6 +61,12 @@ type disablable interface {
 	DisableReason(name, address string) string
 }
 
+// transportProvider is optional so non-V2Ray server objects keep omitting the
+// transport field instead of gaining a meaningless value.
+type transportProvider interface {
+	GetTransport() string
+}
+
 func serverRawsToServers(rss []configure.ServerRaw) (ts []Server) {
 	ts = make([]Server, len(rss))
 	for i, v := range rss {
@@ -81,6 +88,9 @@ func serverRawsToServers(rss []configure.ServerRaw) (ts []Server) {
 		}
 		if d, ok := v.ServerObj.(disablable); ok {
 			s.DisableReason = d.DisableReason(s.Name, s.Address)
+		}
+		if p, ok := v.ServerObj.(transportProvider); ok {
+			s.Transport = configure.NormalizeBulkAddValue(p.GetTransport())
 		}
 		ts[i] = s
 	}

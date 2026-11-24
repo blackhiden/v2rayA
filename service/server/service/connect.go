@@ -145,6 +145,67 @@ func Connect(which *configure.NodeRef) (err error) {
 	return
 }
 
+// disablable mirrors the optional interface used by /api/touch. A node with a
+// hard DisableReason() is rejected here too, without changing that policy.
+type disablable interface {
+	DisableReason(name, address string) string
+}
+
+type transportProvider interface {
+	GetTransport() string
+}
+
+// ValidateOutboundConnections rejects the whole touch list when any node is
+// hard-disabled or matches the user's bulk-add exclusions. It runs before any
+// store mutation so a rejected request cannot leave a partial update behind.
+func ValidateOutboundConnections(touches []configure.NodeRef) error {
+	setting := configure.GetSettingNotNil()
+	loc := configure.NewLocator()
+	for i, touch := range touches {
+		raw, err := loc.Locate(&touch)
+		if err != nil || raw.ServerObj == nil {
+			return common.Coded("NODE_UNRESOLVABLE", fmt.Errorf("touches[%d] (%s #%d, sub %d) cannot be resolved: %v", i, touch.TYPE, touch.ID, touch.Sub, err), map[string]interface{}{
+				"index": i,
+				"id":    touch.ID,
+				"sub":   touch.Sub,
+				"type":  string(touch.TYPE),
+			})
+		}
+		name := raw.ServerObj.GetName()
+		address := raw.ServerObj.GetHostname()
+		if port := raw.ServerObj.GetPort(); port != 0 {
+			address = fmt.Sprintf("%s:%d", address, port)
+		}
+		if d, ok := raw.ServerObj.(disablable); ok {
+			if reason := d.DisableReason(name, address); reason != "" {
+				return common.Coded("NODE_DISABLED", fmt.Errorf("touches[%d] (%s #%d, sub %d) is disabled: %s", i, touch.TYPE, touch.ID, touch.Sub, reason), map[string]interface{}{
+					"index":  i,
+					"id":     touch.ID,
+					"sub":    touch.Sub,
+					"type":   string(touch.TYPE),
+					"reason": reason,
+				})
+			}
+		}
+		protocol := configure.NormalizeBulkAddValue(raw.ServerObj.GetProtocol())
+		transport := ""
+		if p, ok := raw.ServerObj.(transportProvider); ok {
+			transport = configure.NormalizeBulkAddValue(p.GetTransport())
+		}
+		if configure.IsBulkAddExcluded(setting, protocol, transport) {
+			return common.Coded("NODE_EXCLUDED", fmt.Errorf("touches[%d] (%s #%d, sub %d) is excluded by the bulk-add protocol/transport setting (protocol %q, transport %q)", i, touch.TYPE, touch.ID, touch.Sub, protocol, transport), map[string]interface{}{
+				"index":     i,
+				"id":        touch.ID,
+				"sub":       touch.Sub,
+				"type":      string(touch.TYPE),
+				"protocol":  protocol,
+				"transport": transport,
+			})
+		}
+	}
+	return nil
+}
+
 // ReplaceOutboundConnections atomically replaces members of one outbound group.
 // It updates v2ray config once after DB changes, and rolls back on failure.
 func ReplaceOutboundConnections(outbound string, touches []configure.NodeRef) (err error) {

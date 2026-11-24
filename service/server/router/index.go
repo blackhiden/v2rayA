@@ -329,6 +329,7 @@ func Run() error {
 		auth.GET("remoteGFWListVersion", controller.GetRemoteGFWListVersion)
 		auth.GET("setting", controller.GetSetting)
 		auth.PUT("setting", controller.PutSetting)
+		auth.PUT("bulkAddExclusions", controller.PutBulkAddExclusions)
 		auth.PUT("gfwList", controller.PutGFWList)
 		auth.DELETE("gfwList", controller.DeleteGFWList)
 		auth.PUT("subscription", controller.PutSubscription)

@@ -194,6 +194,10 @@ func PutOutboundConnections(ctx *gin.Context) {
 		})
 	}
 
+	if err := service.ValidateOutboundConnections(whiches); err != nil {
+		common.ResponseError(ctx, logError(err))
+		return
+	}
 	if err := service.ReplaceOutboundConnections(data.Outbound, whiches); err != nil {
 		common.ResponseError(ctx, logError(err))
 		return
@@ -418,4 +422,3 @@ func PostBulkRemoveByLatency(ctx *gin.Context) {
 		"outbound":       data.Outbound,
 	})
 }
-

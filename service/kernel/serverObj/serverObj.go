@@ -48,6 +48,32 @@ type BackendGetter interface {
 	GetBackend() string
 }
 
+// NormalizeBulkAddValue canonicalizes protocol and transport names used by the
+// bulk-add exclusion setting. configure reuses it so stored exclusions and
+// touch metadata agree on spelling without an import cycle.
+func NormalizeBulkAddValue(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "ss":
+		return "shadowsocks"
+	case "ssr":
+		return "shadowsocksr"
+	case "socks5":
+		return "socks"
+	case "https":
+		return "http"
+	case "trojan-go":
+		return "trojan"
+	case "hysteria":
+		return "hysteria2"
+	case "raw":
+		return "tcp"
+	case "mkcp":
+		return "kcp"
+	}
+	return value
+}
+
 // EncryptionTypes returns the encryption and transport-security modes configured
 // for a server. A server can expose more than one value: for example, a VMess
 // server may use both a VMess cipher and TLS or Reality.
