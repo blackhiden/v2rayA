@@ -98,13 +98,24 @@ export const deleteV2ray = () =>
 
 // ---- outbound groups ---------------------------------------------------------
 export const getOutbounds = () =>
-  call<{ outbounds: string[] }>({ url: "outbounds", method: "get" });
+  call<{ outbounds: string[]; activeOutboundName?: string }>({
+    url: "outbounds",
+    method: "get",
+  });
+export const putActiveOutbound = (body: { activeOutboundName: string }) =>
+  call<{ activeOutboundName: string }>({
+    url: "outbound/active",
+    method: "put",
+    data: body,
+  });
 export interface OutboundSetting {
   probeURL: string;
   probeInterval: string;
   type: string;
   /** the share link of the member routed through alone; empty balances */
   selected?: string;
+  loadBalanceEnabled?: boolean;
+  loadBalanceStrategy?: string;
 }
 export const getOutbound = (outbound: string) =>
   call<{ setting: OutboundSetting }>({
@@ -124,6 +135,13 @@ export const deleteOutbound = (
   body: Record<string, unknown>,
   o: RequestOptions = {},
 ) => call<unknown>({ url: "outbound", method: "delete", data: body, ...o });
+
+export const bulkRemoveByLatency = (body: {
+  outbound: string;
+  maxLatencyMs: number;
+  serversToCheck: { id: number; _type: string; sub: number }[];
+}) => call<unknown>({ url: "bulkRemoveByLatency", method: "post", data: body });
+
 
 // ---- settings ------------------------------------------------------------------
 export const getSetting = () =>

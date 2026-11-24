@@ -43,6 +43,21 @@ func TestEncryptionTypes(t *testing.T) {
 	}
 }
 
+func TestV2RayGetTransportNormalizesNet(t *testing.T) {
+	tests := map[string]string{
+		"xhttp":       "xhttp",
+		"HTTPUpgrade": "httpupgrade",
+		"RAW":         "tcp",
+		"mkcp":        "kcp",
+		"":            "",
+	}
+	for input, want := range tests {
+		if got := (&V2Ray{Net: input}).GetTransport(); got != want {
+			t.Fatalf("GetTransport() for %q = %q, want %q", input, got, want)
+		}
+	}
+}
+
 func TestV2RayDisableReasonForTLSEncryptionNoneOrFalse(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -25,10 +25,53 @@ func GetSetting(ctx *gin.Context) {
 		localGeositeVersion = t.Local().Format("2006-01-02")
 	}
 	common.ResponseSuccess(ctx, gin.H{
-		"setting":             s,
-		"localGFWListVersion": localGFWListVersion,
-		"localGeositeVersion": localGeositeVersion,
+		"setting":                 s,
+		"bulkAddExclusionOptions": configure.GetBulkAddExclusionOptions(),
+		"localGFWListVersion":     localGFWListVersion,
+		"localGeositeVersion":     localGeositeVersion,
 	})
+}
+
+// PutBulkAddExclusions saves only the two exclusion arrays. It deliberately
+// skips service.UpdateSetting(): changing a checkbox must not restart the core.
+func PutBulkAddExclusions(ctx *gin.Context) {
+	release, ok := beginMutation(ctx)
+	if !ok {
+		return
+	}
+	defer release()
+
+	var data struct {
+		Protocols  *[]string `json:"bulkAddExcludedProtocols"`
+		Transports *[]string `json:"bulkAddExcludedTransports"`
+	}
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		common.ResponseError(ctx, badRequest("bulk add exclusions", "request body must be a JSON object with the two exclusion arrays"))
+		return
+	}
+
+	setting := configure.GetSettingNotNil()
+	if data.Protocols != nil {
+		normalized, err := configure.NormalizeBulkAddExclusions(*data.Protocols, configure.BulkAddExclusionProtocolOptions)
+		if err != nil {
+			common.ResponseError(ctx, badRequest("bulkAddExcludedProtocols", err))
+			return
+		}
+		setting.BulkAddExcludedProtocols = normalized
+	}
+	if data.Transports != nil {
+		normalized, err := configure.NormalizeBulkAddExclusions(*data.Transports, configure.BulkAddExclusionTransportOptions)
+		if err != nil {
+			common.ResponseError(ctx, badRequest("bulkAddExcludedTransports", err))
+			return
+		}
+		setting.BulkAddExcludedTransports = normalized
+	}
+	if err := configure.SetSetting(setting); err != nil {
+		common.ResponseError(ctx, logError(err))
+		return
+	}
+	common.ResponseSuccess(ctx, nil)
 }
 
 func PutSetting(ctx *gin.Context) {
@@ -50,6 +93,26 @@ func PutSetting(ctx *gin.Context) {
 	if err = json.Unmarshal(raw, &data); err != nil {
 		common.ResponseError(ctx, badRequest("settings", fmt.Errorf("request body is not a valid settings object: %v", err)))
 		return
+	}
+	// Older clients may still send these arrays through PUT /api/setting.
+	// Validate them here so a rejected save leaves the store untouched.
+	for _, field := range []struct {
+		name    string
+		allowed []string
+		value   *[]string
+	}{
+		{"bulkAddExcludedProtocols", configure.BulkAddExclusionProtocolOptions, &data.BulkAddExcludedProtocols},
+		{"bulkAddExcludedTransports", configure.BulkAddExclusionTransportOptions, &data.BulkAddExcludedTransports},
+	} {
+		if !gjson.GetBytes(raw, field.name).Exists() {
+			continue
+		}
+		normalized, err := configure.NormalizeBulkAddExclusions(*field.value, field.allowed)
+		if err != nil {
+			common.ResponseError(ctx, badRequest(field.name, err))
+			return
+		}
+		*field.value = normalized
 	}
 	if data.MuxOn == configure.Yes && (data.Mux < 1 || data.Mux > 1024) {
 		common.ResponseError(ctx, common.Coded("MUX_RANGE", logError(fmt.Errorf("mux concurrency %d is out of range; use 1-1024", data.Mux)), map[string]interface{}{"value": data.Mux}))
