@@ -101,7 +101,7 @@ This document outlines the current development roadmap, known issues, technical 
 
 ## Planned Feature: Bulk Add Protocol and Transport Exclusions
 
-**Status:** Partially implemented — backend contract/persistence/transport metadata/enforcement and settings UI/localization were merged into `main`; node-add filtering/warnings, documentation, and final validation remain pending.
+**Status:** Partially implemented — backend contract/persistence/transport metadata/enforcement, settings UI/localization, and node-add filtering/warnings were merged into `main`; documentation and final validation remain pending.
 **Feature domain:** Node management → Bulk Add by Latency (local preservation domain: `docs/MERGE-PRESERVATION.md`, Feature 5).
 **Planning source:** `docs/roadmap-creator.md`; user request reproduced there.
 
@@ -285,7 +285,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-007 — Filter bulk-add candidates by exclusion setting
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`44e8d59`).
 - **Objective:** Make the setting affect the actual bulk-add operation.
 - **Files affected:** `gui/src/dialogs/BulkAddByLatency.vue`, `gui/src/views/nodes/model.ts` if a shared `transportOf(row)` helper is added, `gui/src/dialogs/BulkAddByLatency.spec.ts` (new).
 - **Implementation details:** In `onMounted()`, call `getSetting()` and store the two arrays in refs. Use the shared `isNodeExcluded(row, setting)` from `gui/src/views/nodes/model.ts` in `matchingServers()`; keep the `disableReason` and latency checks. The fallback parser for older services reads the first token inside `net`'s parentheses (for example `vless(xhttp+tls)` → `xhttp`). Show a short localized summary of active exclusions and the locked "Always excluded" entries so users understand why candidates are missing. Do not change `serversToAdd()`'s preservation of `existingTouches` across all subscriptions.
@@ -297,7 +297,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-013 — Apply exclusions to all node-add paths with a warning
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`44e8d59`).
 - **Objective:** Implement accepted REC-001 consistently with accepted REC-003.
 - **Files affected:** `gui/src/views/nodes/model.ts`, `gui/src/views/proxies/model.ts`, `gui/src/views/proxies/NodeMenu.vue`, `gui/src/views/proxies/NodeCard.vue`, `gui/src/views/proxies/NodeListItem.vue`, `gui/src/views/dashboard/GroupMembers.vue` if it offers add actions, and their specs.
 - **Implementation details:** Use the shared `isNodeExcluded(row, setting)` in `setMembership()`, `batchMembership()`, and single-node connect actions. For explicit user selections, show a clear warning that the node is excluded and that the backend will reject it; do not offer an override. Bulk selection paths should filter excluded rows before issuing `PUT /api/outboundConnections` so the request is not rejected. Keep the warning text in the six locale files.
@@ -309,7 +309,7 @@ Tasks in Phase 1 and Phase 2 touch different files from the GUI filtering work a
 
 #### BAE-008 — Add end-to-end regression coverage for the Feature 5 invariants
 
-- **Status:** Pending
+- **Status:** Completed — implemented and merged into `main` (`44e8d59`).
 - **Objective:** Prove the new filter did not regress tab scoping or cross-subscription preservation.
 - **Files affected:** `gui/src/views/proxies/model.spec.ts`, `gui/src/dialogs/BulkAddByLatency.spec.ts`, `service/kernel/touch/touch_test.go` if fixture data needs a transport field.
 - **Implementation details:** Add cases for: local source vs one subscription source; excluded node in one subscription does not affect another; bulk add from subscription B still preserves connections from subscription A; latency threshold and `disableReason` behavior unchanged; backend rejects a direct request containing an excluded touch; manual/batch add paths warn and do not send excluded touches.
