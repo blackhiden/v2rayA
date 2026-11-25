@@ -20,6 +20,59 @@ import { useAppStore, type Running } from "@/stores/app";
 export type Row = TouchServer;
 /** what a table row may be: a server, a subscription's server, or a subscription */
 export type Selectable = TouchServer | TouchSubscription;
+
+/** the two persisted arrays the node-add paths need; Setting satisfies this */
+export interface NodeExclusionSetting {
+  bulkAddExcludedProtocols?: string[];
+  bulkAddExcludedTransports?: string[];
+}
+
+// The service normalizes stored values and touch metadata with the same
+// aliases; keep the client predicate in step with service/kernel/serverObj.
+const bulkAddAliases: Record<string, string> = {
+  ss: "shadowsocks",
+  ssr: "shadowsocksr",
+  socks5: "socks",
+  https: "http",
+  "trojan-go": "trojan",
+  hysteria: "hysteria2",
+  raw: "tcp",
+  mkcp: "kcp",
+};
+
+function normalizeBulkAddValue(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const normalized = value.trim().toLowerCase();
+  return bulkAddAliases[normalized] ?? normalized;
+}
+
+/** transportOf prefers the service's canonical field, then parses `net`. */
+export function transportOf(row: Row): string {
+  const canonical = normalizeBulkAddValue(row.transport);
+  if (canonical) return canonical;
+  const inside = /\(([^)]*)\)/.exec(row.net ?? "")?.[1];
+  return inside ? normalizeBulkAddValue(inside.split("+")[0]) : "";
+}
+
+/** isNodeExcluded matches the persisted exclusions and the locked XHTTP rule. */
+export function isNodeExcluded(
+  row: Row,
+  setting?: NodeExclusionSetting | null,
+): boolean {
+  if (!setting) return false;
+  const protocols = setting.bulkAddExcludedProtocols ?? [];
+  const transports = setting.bulkAddExcludedTransports ?? [];
+  const protocol = normalizeBulkAddValue(row.protocol);
+  if (protocol && protocols.some((v) => normalizeBulkAddValue(v) === protocol))
+    return true;
+  const transport = transportOf(row);
+  if (!transport) return false;
+  return (
+    transport === "xhttp" ||
+    transports.some((v) => normalizeBulkAddValue(v) === transport)
+  );
+}
+
 export function runningOf(running: boolean, networkPaused: boolean): Running {
   if (networkPaused) return "paused";
   return running ? "running" : "stopped";
@@ -154,7 +207,11 @@ export function useNodes() {
   }
 
   /** toggleGroup adds the row to the group's members, or removes it. */
-  async function toggleGroup(row: Row, group: string): Promise<void> {
+  async function toggleGroup(
+    row: Row,
+    group: string,
+    setting?: NodeExclusionSetting | null,
+  ): Promise<void> {
     const w = whichOf(row);
     const members = connected.value
       .filter((c) => (c.outbound ?? "proxy") === group)
@@ -163,7 +220,12 @@ export function useNodes() {
         _type: c._type,
         sub: c._type === "subscriptionServer" ? c.sub : 0,
         outbound: group,
-      }));
+      }))
+      // an excluded member cannot appear in a request the backend accepts
+      .filter((m) => {
+        const member = locate(touch.value, m);
+        return !member || !isNodeExcluded(member, setting);
+      });
     const next = inGroup(row, group)
       ? members.filter((m) => !sameWhich(m, w))
       : members.concat([

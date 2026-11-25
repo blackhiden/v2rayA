@@ -769,13 +769,16 @@ export default {
     "always": {
       "xhttp": "XHTTP",
       "insecure-vmess-vless": "Небезопасные VMess/VLESS"
-    }
+    },
+    "excludedWarning": "{name} исключён настройками массового добавления; сервер отклонит эту операцию."
   },
   "bulkAddByLatency": {
     "title": "Массовое добавление по задержке",
     "messages": {
       "0": "Добавить все узлы с задержкой ниже порога в выбранную группу прокси."
     },
+    "exclusionsActive": "Исключено из этого добавления: {values}",
+    "exclusionsAlways": "Всегда исключено: {values}",
     "maxLatency": "Максимальная задержка (мс)",
     "maxLatencyPlaceholder": "500",
     "targetGroup": "Целевая группа прокси",

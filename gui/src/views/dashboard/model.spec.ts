@@ -352,6 +352,37 @@ describe("dashboard", () => {
     expect(wrapper.get(".dashboard-connection").text()).not.toContain("Pinned");
   });
 
+  test("warns instead of connecting an excluded member", async () => {
+    const data = response();
+    data.touch.servers[0].protocol = "vmess";
+    vi.mocked(getTouch).mockResolvedValue(data);
+    vi.mocked(getSetting).mockResolvedValue({
+      setting: {
+        transparent: "close",
+        transparentType: "tproxy",
+        pacMode: "routingA",
+        logLevel: "info",
+        bulkAddExcludedProtocols: ["vmess"],
+        bulkAddExcludedTransports: [],
+      },
+      localGFWListVersion: "",
+      localGeositeVersion: "",
+    });
+    wrapper = mountWithApp(DashboardView);
+    await flushPromises();
+    await wrapper
+      .get(".dashboard-connection .dashboard-node-name")
+      .trigger("click");
+    await flushPromises();
+    const items = [...document.querySelectorAll('[role="menuitemradio"]')];
+    await new DOMWrapper(items[1]).trigger("click");
+    await flushPromises();
+    expect(putOutboundSelection).not.toHaveBeenCalled();
+    expect(noticeState.current?.kind).toBe("warning");
+    expect(noticeState.current?.text).toContain("Standalone");
+    expect(noticeState.current?.text).toContain("backend will reject");
+  });
+
   test("autosaves the whole form from a quick control", async () => {
     wrapper = mountWithApp(DashboardView);
     await flushPromises();

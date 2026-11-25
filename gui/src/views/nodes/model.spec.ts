@@ -11,7 +11,13 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api", () => api);
 
-import { filterRows, useNodes, type Row } from "./model";
+import {
+  filterRows,
+  isNodeExcluded,
+  transportOf,
+  useNodes,
+  type Row,
+} from "./model";
 import { useAppStore } from "@/stores/app";
 
 function row(id: number, pingLatency = ""): Row {
@@ -132,5 +138,37 @@ describe("filterRows", () => {
     expect(filterRows(rows, "missing")).toEqual([]);
     expect(filterRows(rows, "")).toBe(rows);
     expect(rows.map((r) => r.id)).toEqual([1, 2]);
+  });
+});
+
+describe("bulk-add exclusions", () => {
+  test("transportOf prefers the canonical field and parses net as a fallback", () => {
+    expect(
+      transportOf({
+        ...row(1),
+        net: "vless(ws+tls)",
+        transport: "HTTPUpgrade",
+      }),
+    ).toBe("httpupgrade");
+    expect(transportOf({ ...row(1), net: "vless(XHTTP+tls)" })).toBe("xhttp");
+    expect(transportOf({ ...row(1), net: "vless" })).toBe("");
+  });
+
+  test("isNodeExcluded normalizes aliases and ignores empty transports", () => {
+    const node = {
+      ...row(1),
+      protocol: "SS",
+      net: "vless(RAW+tls)",
+    };
+    expect(
+      isNodeExcluded(node, { bulkAddExcludedProtocols: ["shadowsocks"] }),
+    ).toBe(true);
+    expect(isNodeExcluded(node, { bulkAddExcludedTransports: ["TCP"] })).toBe(
+      true,
+    );
+    expect(isNodeExcluded(node, { bulkAddExcludedTransports: [""] })).toBe(
+      false,
+    );
+    expect(isNodeExcluded({ ...row(1), net: "vless" }, null)).toBe(false);
   });
 });

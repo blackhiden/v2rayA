@@ -769,13 +769,16 @@ export default {
     "always": {
       "xhttp": "XHTTP",
       "insecure-vmess-vless": "VMess/VLESS inseguro"
-    }
+    },
+    "excludedWarning": "{name} está excluído pelas configurações de adição em massa; o servidor rejeitará esta operação."
   },
   "bulkAddByLatency": {
     "title": "Adicionar em Massa por Latência",
     "messages": {
       "0": "Adicione todos os nós com latência abaixo do limite ao grupo de proxy selecionado."
     },
+    "exclusionsActive": "Excluídos desta adição: {values}",
+    "exclusionsAlways": "Sempre excluído: {values}",
     "maxLatency": "Latência Máxima (ms)",
     "maxLatencyPlaceholder": "500",
     "targetGroup": "Grupo de Proxy Alvo",

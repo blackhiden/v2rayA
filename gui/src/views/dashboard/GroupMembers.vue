@@ -5,16 +5,28 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { mdiMagnify } from "@mdi/js";
 import type { Touch, TouchServer, Which } from "@/api/types";
-import { filterRows, rowKey, whichOf } from "@/views/nodes/model";
+import { useNotify } from "@/composables";
+import {
+  filterRows,
+  isNodeExcluded,
+  rowKey,
+  whichOf,
+  type NodeExclusionSetting,
+} from "@/views/nodes/model";
 
 defineOptions({ name: "GroupMembersDialog" });
-const props = defineProps<{
-  outbound: string;
-  touch: Touch;
-  members: Which[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    outbound: string;
+    touch: Touch;
+    members: Which[];
+    setting?: NodeExclusionSetting | null;
+  }>(),
+  { setting: null },
+);
 const emit = defineEmits<{ close: [touches?: Which[]] }>();
 const { t } = useI18n();
+const notify = useNotify();
 const query = ref("");
 /** one key per node, the same for a row and for a connected Which */
 const keyOfWhich = (w: Which) =>
@@ -41,6 +53,14 @@ const sourceOf = (row: TouchServer) =>
 const keyOf = (row: TouchServer) => keyOfWhich(whichOf(row));
 const isChosen = (row: TouchServer) => chosen.value.has(keyOf(row));
 function toggle(row: TouchServer) {
+  if (isNodeExcluded(row, props.setting)) {
+    notify.warning(
+      t("bulkAddExclusions.excludedWarning", {
+        name: row.name || row.address,
+      }),
+    );
+    return;
+  }
   const key = keyOf(row);
   if (chosen.value.has(key)) chosen.value.delete(key);
   else chosen.value.add(key);
@@ -48,11 +68,13 @@ function toggle(row: TouchServer) {
 function save() {
   emit(
     "close",
-    allRows.value.filter(isChosen).map((row) => ({
-      ...whichOf(row),
-      sub: row.sub ?? 0,
-      outbound: props.outbound,
-    })),
+    allRows.value
+      .filter((row) => isChosen(row) && !isNodeExcluded(row, props.setting))
+      .map((row) => ({
+        ...whichOf(row),
+        sub: row.sub ?? 0,
+        outbound: props.outbound,
+      })),
   );
 }
 </script>
