@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { VProgressLinear } from "vuetify/components";
 import type * as Api from "@/api";
-import { getTouch } from "@/api";
+import { getSetting, getTouch } from "@/api";
 import { mountWithApp } from "@/test/mount";
 import { dialogState, closeAllDialogs } from "@/composables/useDialog";
 import ImportDialog from "@/dialogs/Import.vue";
@@ -18,6 +18,7 @@ import timezone from "dayjs/plugin/timezone";
 vi.mock("@/api", async (original) => ({
   ...(await original<typeof Api>()),
   getTouch: vi.fn(),
+  getSetting: vi.fn(),
 }));
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -27,6 +28,18 @@ const button = (text: string) =>
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.mocked(getTouch).mockImplementation(async () => fixture());
+  vi.mocked(getSetting).mockResolvedValue({
+    setting: {
+      transparent: "close",
+      transparentType: "tproxy",
+      pacMode: "whitelist",
+      logLevel: "info",
+      bulkAddExcludedProtocols: [],
+      bulkAddExcludedTransports: [],
+    },
+    localGFWListVersion: "",
+    localGeositeVersion: "",
+  });
   wrapper = mountWithApp(SubscriptionsView);
   await flushPromises();
 });

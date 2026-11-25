@@ -769,13 +769,16 @@ export default {
     "always": {
       "xhttp": "XHTTP",
       "insecure-vmess-vless": "VMess/VLESS ناایمن"
-    }
+    },
+    "excludedWarning": "{name} توسط تنظیمات استثنای افزودن دسته‌ای مستثنا شده است؛ سرور این عملیات را رد میکند."
   },
   "bulkAddByLatency": {
     "title": "افزودن دسته‌ای بر اساس تاخیر",
     "messages": {
       "0": "افزودن تمام گره‌های با تاخیر کمتر از آستانه به گروه پروکسی انتخابی."
     },
+    "exclusionsActive": "حذفشده در این افزودن: {values}",
+    "exclusionsAlways": "همیشه مستثنا: {values}",
     "maxLatency": "حداکثر تاخیر (میلی‌ثانیه)",
     "maxLatencyPlaceholder": "500",
     "targetGroup": "گروه پروکسی مقصد",

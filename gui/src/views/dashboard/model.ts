@@ -28,7 +28,12 @@ import PortsDialog from "@/dialogs/settings/Ports.vue";
 import RoutingADialog from "@/dialogs/settings/RoutingA.vue";
 import GroupMembersDialog from "./GroupMembers.vue";
 import { useAppStore } from "@/stores/app";
-import { locate, runningOf, sameWhich } from "@/views/nodes/model";
+import {
+  isNodeExcluded,
+  locate,
+  runningOf,
+  sameWhich,
+} from "@/views/nodes/model";
 import { parseQuota } from "@/lib/quota";
 import { useSettings, type SettingForm } from "@/views/settings/model";
 import type { SubscriptionAction } from "@/views/proxies/model";
@@ -176,6 +181,10 @@ export function useDashboard() {
   const subscriptionsBusy = computed(
     () => updatingAll.value || updating.value !== undefined,
   );
+  const exclusionSetting = computed(() => ({
+    bulkAddExcludedProtocols: settings.bulkAddExcludedProtocols.value,
+    bulkAddExcludedTransports: settings.bulkAddExcludedTransports.value,
+  }));
 
   function apply(response: TouchResponse) {
     touch.value = response.touch;
@@ -222,6 +231,7 @@ export function useDashboard() {
       {
         outbound,
         touch: touch.value,
+        setting: exclusionSetting.value,
         members: store.connectedServer.filter(
           (w) => (w.outbound ?? "proxy") === outbound,
         ),
@@ -284,6 +294,17 @@ export function useDashboard() {
     outbound = store.outboundName,
   ) {
     if (selecting.value) return false;
+    if (which && touch.value) {
+      const row = locate(touch.value, which);
+      if (row && isNodeExcluded(row, exclusionSetting.value)) {
+        notify.warning(
+          t("bulkAddExclusions.excludedWarning", {
+            name: row.name || row.address,
+          }),
+        );
+        return false;
+      }
+    }
     selecting.value = true;
     try {
       apply(await putOutboundSelection({ outbound, which }));

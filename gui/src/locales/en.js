@@ -790,10 +790,14 @@ export default {
       xhttp: "XHTTP",
       "insecure-vmess-vless": "Insecure VMess/VLESS",
     },
+    excludedWarning:
+      "{name} is excluded by the bulk-add settings; the backend will reject it.",
   },
   bulkAddByLatency: {
     title: "Bulk Add by Latency",
     messages: ["Add all nodes with latency below the threshold to the selected proxy group."],
+    exclusionsActive: "Excluded from this add: {values}",
+    exclusionsAlways: "Always excluded: {values}",
     maxLatency: "Maximum Latency (ms)",
     maxLatencyPlaceholder: "500",
     targetGroup: "Target Proxy Group",

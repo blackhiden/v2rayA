@@ -1,6 +1,11 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { deleteTouch, getSharingAddress, putOutboundConnections } from "@/api";
+import {
+  deleteTouch,
+  getSetting,
+  getSharingAddress,
+  putOutboundConnections,
+} from "@/api";
 import { errorText } from "@/api/errors";
 import { copyText } from "@/lib/clipboard";
 import { exportName, saveText } from "@/lib/download";
@@ -16,6 +21,7 @@ import BulkRemoveByLatencyDialog from "@/dialogs/BulkRemoveByLatency.vue";
 import { useAppStore } from "@/stores/app";
 import {
   filterRows,
+  isNodeExcluded,
   locate,
   rowKey,
   sameWhich,
@@ -57,6 +63,12 @@ export function useProxies() {
   const loadError = ref("");
   const busy = ref(false);
   const testing = ref(false);
+  const excludedProtocols = ref<string[]>([]);
+  const excludedTransports = ref<string[]>([]);
+  const exclusionSetting = computed(() => ({
+    bulkAddExcludedProtocols: excludedProtocols.value,
+    bulkAddExcludedTransports: excludedTransports.value,
+  }));
   const selectedKeys = ref<string[]>([]);
   const subscriptions = computed(() => nodes.touch.value.subscriptions);
   const rows = computed(() => [
@@ -168,11 +180,25 @@ export function useProxies() {
       busy.value = false;
     }
   }
+  function warnExcluded(rows: Row[]) {
+    const names = rows.map((row) => row.name || row.address).join(", ");
+    notify.warning(t("bulkAddExclusions.excludedWarning", { name: names }));
+  }
   async function sync() {
     loading.value = true;
     loadError.value = "";
     try {
       await nodes.sync();
+      // A setting failure must not hide the node list; the exclusions stay
+      // empty until the next sync, so no node is filtered by a stale choice.
+      try {
+        const res = await getSetting();
+        excludedProtocols.value = res.setting.bulkAddExcludedProtocols ?? [];
+        excludedTransports.value = res.setting.bulkAddExcludedTransports ?? [];
+      } catch {
+        excludedProtocols.value = [];
+        excludedTransports.value = [];
+      }
     } catch (err) {
       loadError.value = errorText(err);
     } finally {
@@ -181,23 +207,40 @@ export function useProxies() {
   }
   /** setMembership adds or removes the row, leaving the other members alone */
   async function setMembership(row: Row, group: string, member: boolean) {
+    if (member && isNodeExcluded(row, exclusionSetting.value)) {
+      warnExcluded([row]);
+      return;
+    }
     if (nodes.inGroup(row, group) === member) return;
-    await run(() => nodes.toggleGroup(row, group));
+    await run(() => nodes.toggleGroup(row, group, exclusionSetting.value));
   }
   async function batchMembership(add: boolean, outbound = store.outboundName) {
     const selectedRows = selected.value;
     if (!selectedRows.length) return;
+    const excluded = add
+      ? selectedRows.filter((row) =>
+          isNodeExcluded(row, exclusionSetting.value),
+        )
+      : [];
+    if (excluded.length) warnExcluded(excluded);
+    const targets = selectedRows.filter(
+      (row) => !isNodeExcluded(row, exclusionSetting.value),
+    );
     await run(async () => {
       const touches: Which[] = store.connectedServer
         .filter((w) => (w.outbound ?? "proxy") === outbound)
-        .map(({ id, _type, sub }) => ({ id, _type, sub }));
+        .map(({ id, _type, sub }) => ({ id, _type, sub }))
+        .filter((w) => {
+          const row = locate(nodes.touch.value, w);
+          return !row || !isNodeExcluded(row, exclusionSetting.value);
+        });
       const next = add
         ? [...touches]
         : touches.filter(
-            (w) => !selectedRows.some((row) => sameWhich(w, whichOf(row))),
+            (w) => !targets.some((row) => sameWhich(w, whichOf(row))),
           );
       if (add)
-        for (const row of selectedRows) {
+        for (const row of targets) {
           const which = whichOf(row);
           if (!next.some((w) => sameWhich(w, which))) next.push(which);
         }

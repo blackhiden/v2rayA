@@ -4,7 +4,12 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { VCheckboxBtn } from "vuetify/components";
 import type * as Api from "@/api";
 import type * as Download from "@/lib/download";
-import { getSharingAddress, getTouch, putOutboundConnections } from "@/api";
+import {
+  getSetting,
+  getSharingAddress,
+  getTouch,
+  putOutboundConnections,
+} from "@/api";
 import { copyText } from "@/lib/clipboard";
 import { saveText } from "@/lib/download";
 import { mountWithApp } from "@/test/mount";
@@ -23,6 +28,7 @@ import timezone from "dayjs/plugin/timezone";
 vi.mock("@/api", async (original) => ({
   ...(await original<typeof Api>()),
   getTouch: vi.fn(),
+  getSetting: vi.fn(),
   putOutboundConnections: vi.fn(),
   getSharingAddress: vi.fn(),
 }));
@@ -53,6 +59,18 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   vi.mocked(getTouch).mockImplementation(async () => fixture());
+  vi.mocked(getSetting).mockResolvedValue({
+    setting: {
+      transparent: "close",
+      transparentType: "tproxy",
+      pacMode: "whitelist",
+      logLevel: "info",
+      bulkAddExcludedProtocols: [],
+      bulkAddExcludedTransports: [],
+    },
+    localGFWListVersion: "",
+    localGeositeVersion: "",
+  });
   vi.mocked(putOutboundConnections).mockResolvedValue(fixture());
   wrapper = mountWithApp(ProxiesView);
   useAppStore().outboundName = "media";

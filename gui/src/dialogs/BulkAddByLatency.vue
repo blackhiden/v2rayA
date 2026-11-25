@@ -2,15 +2,24 @@
 // Bulk add nodes by latency threshold to a proxy group. Shows a preview
 // of matching nodes and adds them while preserving existing connections
 // from all subscriptions.
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { mdiAlertCircle, mdiCheckCircle } from "@mdi/js";
-import { getOutbounds, getTouch, putOutboundConnections } from "@/api";
-import type { Touch, TouchSubscription } from "@/api/types";
+import {
+  getOutbounds,
+  getSetting,
+  getTouch,
+  putOutboundConnections,
+} from "@/api";
+import type {
+  BulkAddExclusionOptions,
+  Touch,
+  TouchSubscription,
+} from "@/api/types";
 import { errorText } from "@/api/errors";
 import { useNotify } from "@/composables";
 import { useAppStore } from "@/stores/app";
-import type { Row } from "@/views/nodes/model";
+import { isNodeExcluded, type Row } from "@/views/nodes/model";
 
 defineOptions({ name: "BulkAddByLatencyDialog" });
 
@@ -39,6 +48,38 @@ const outbounds = ref<string[]>(
 );
 const touchFallback = ref<Touch | null>(null);
 const saving = ref(false);
+const excludedProtocols = ref<string[]>([]);
+const excludedTransports = ref<string[]>([]);
+const exclusionOptions = ref<BulkAddExclusionOptions | null>(null);
+let disposed = false;
+onUnmounted(() => (disposed = true));
+
+const exclusionSetting = computed(() => ({
+  bulkAddExcludedProtocols: excludedProtocols.value,
+  bulkAddExcludedTransports: excludedTransports.value,
+}));
+const activeExclusionLabels = computed(() => [
+  ...excludedProtocols.value.map((value) =>
+    t(`bulkAddExclusions.protocol.${value}`),
+  ),
+  ...excludedTransports.value.map((value) =>
+    t(`bulkAddExclusions.transport.${value}`),
+  ),
+]);
+const lockedExclusionLabels = computed(() => {
+  const always = exclusionOptions.value?.alwaysExcluded;
+  return [
+    ...(always?.protocols ?? []).map((value) =>
+      t(`bulkAddExclusions.always.${value}`),
+    ),
+    ...(always?.transports ?? []).map((value) =>
+      t(`bulkAddExclusions.always.${value}`),
+    ),
+    ...(always?.policies ?? []).map((policy) =>
+      t(`bulkAddExclusions.always.${policy.value}`),
+    ),
+  ];
+});
 
 function getAllServers(): Row[] {
   let all: Row[];
@@ -82,6 +123,7 @@ const hasLatencyData = computed(() => {
 const matchingServers = computed(() => {
   return getAllServers().filter((s) => {
     if (s.disableReason) return false;
+    if (isNodeExcluded(s, exclusionSetting.value)) return false;
     if (!s.pingLatency || !s.pingLatency.endsWith("ms")) return false;
     const latency = parseInt(s.pingLatency, 10);
     return !isNaN(latency) && latency <= maxLatency.value;
@@ -106,7 +148,17 @@ const alreadyInGroupCount = computed(
 
 onMounted(async () => {
   try {
+    const setting = await getSetting();
+    if (disposed) return;
+    excludedProtocols.value = setting.setting.bulkAddExcludedProtocols ?? [];
+    excludedTransports.value = setting.setting.bulkAddExcludedTransports ?? [];
+    exclusionOptions.value = setting.bulkAddExclusionOptions ?? null;
+  } catch (err) {
+    notify.warning(errorText(err));
+  }
+  try {
     const res = await getOutbounds();
+    if (disposed) return;
     if (res?.outbounds?.length) {
       outbounds.value = res.outbounds;
     }
@@ -115,6 +167,7 @@ onMounted(async () => {
     }
     if (!props.rows || props.rows.length === 0) {
       const touchRes = await getTouch();
+      if (disposed) return;
       touchFallback.value = touchRes.touch;
       if (!store.connectedServer.length && touchRes.touch.connectedServer) {
         store.connectedServer = touchRes.touch.connectedServer;
@@ -176,6 +229,29 @@ async function confirm() {
     <v-card-text class="px-6">
       <v-alert type="info" variant="tonal" density="compact" class="mb-4">
         {{ t("bulkAddByLatency.messages[0]") }}
+      </v-alert>
+
+      <v-alert
+        v-if="activeExclusionLabels.length || lockedExclusionLabels.length"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mb-4"
+      >
+        <div v-if="activeExclusionLabels.length" class="md3-body-small">
+          {{
+            t("bulkAddByLatency.exclusionsActive", {
+              values: activeExclusionLabels.join(", "),
+            })
+          }}
+        </div>
+        <div v-if="lockedExclusionLabels.length" class="md3-body-small mt-1">
+          {{
+            t("bulkAddByLatency.exclusionsAlways", {
+              values: lockedExclusionLabels.join(", "),
+            })
+          }}
+        </div>
       </v-alert>
 
       <v-text-field

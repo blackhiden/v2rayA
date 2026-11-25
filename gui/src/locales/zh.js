@@ -769,13 +769,16 @@ export default {
     "always": {
       "xhttp": "XHTTP",
       "insecure-vmess-vless": "不安全的 VMess/VLESS"
-    }
+    },
+    "excludedWarning": "{name} 已被批量添加排除项排除，后端将拒绝该操作。"
   },
   "bulkAddByLatency": {
     "title": "按时延批量添加节点",
     "messages": {
       "0": "将所有时延低于阈值的节点批量添加到指定的代理分组中。请先对节点进行延迟测试。"
     },
+    "exclusionsActive": "本次添加已排除：{values}",
+    "exclusionsAlways": "始终排除：{values}",
     "maxLatency": "最大时延 (毫秒)",
     "maxLatencyPlaceholder": "500",
     "targetGroup": "目标代理分组",

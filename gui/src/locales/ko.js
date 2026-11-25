@@ -769,13 +769,16 @@ export default {
     "always": {
       "xhttp": "XHTTP",
       "insecure-vmess-vless": "안전하지 않은 VMess/VLESS"
-    }
+    },
+    "excludedWarning": "{name}은(는) 일괄 추가 제외 설정에 의해 제외되었습니다. 서버가 이 작업을 거부합니다."
   },
   "bulkAddByLatency": {
     "title": "지연 시간별 일괄 추가",
     "messages": {
       "0": "지연 시간이 임계값 미만인 모든 노드를 선택한 프록시 그룹에 일괄 추가합니다."
     },
+    "exclusionsActive": "이번 추가에서 제외됨: {values}",
+    "exclusionsAlways": "항상 제외됨: {values}",
     "maxLatency": "최대 지연 시간 (ms)",
     "maxLatencyPlaceholder": "500",
     "targetGroup": "대상 프록시 그룹",

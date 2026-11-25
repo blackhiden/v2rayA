@@ -9,11 +9,13 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { mountWithApp } from "@/test/mount";
+import { closeAllNotices, noticeState } from "@/composables/useNotify";
 import { groupMembers, useProxies } from "./model";
 import { fixture } from "./fixture";
 
 const api = vi.hoisted(() => ({
   getTouch: vi.fn(),
+  getSetting: vi.fn(),
   getPingLatency: vi.fn(),
   getHttpLatency: vi.fn(),
   putOutboundConnections: vi.fn(),
@@ -37,7 +39,20 @@ let getModel = () => useProxies();
 beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
+  closeAllNotices();
   response = fixture();
+  api.getSetting.mockResolvedValue({
+    setting: {
+      transparent: "close",
+      transparentType: "tproxy",
+      pacMode: "whitelist",
+      logLevel: "info",
+      bulkAddExcludedProtocols: [],
+      bulkAddExcludedTransports: [],
+    },
+    localGFWListVersion: "",
+    localGeositeVersion: "",
+  });
   api.getTouch.mockImplementation(async () => structuredClone(response));
   api.putOutboundConnections.mockImplementation(
     async ({ outbound, touches }) => {
@@ -258,5 +273,88 @@ describe("proxy node management", () => {
     model.query.value = "";
     expect(model.selected.value.map((r) => r.name)).toEqual(["South"]);
     expect(model.allSelected.value).toBe(false);
+  });
+
+  test("warns on an excluded manual add and sends no request", async () => {
+    response.touch.subscriptions[0].servers[0].protocol = "vless";
+    api.getSetting.mockResolvedValueOnce({
+      setting: {
+        transparent: "close",
+        transparentType: "tproxy",
+        pacMode: "whitelist",
+        logLevel: "info",
+        bulkAddExcludedProtocols: ["VLESS"],
+        bulkAddExcludedTransports: [],
+      },
+      localGFWListVersion: "",
+      localGeositeVersion: "",
+    });
+    const model = getModel();
+    await model.sync();
+    const west = model.rows.value.find((r) => r.name === "West")!;
+    await model.setMembership(west, "media", true);
+    expect(noticeState.current?.kind).toBe("warning");
+    expect(noticeState.current?.text).toContain("West");
+    expect(noticeState.current?.text).toContain("backend will reject");
+    expect(api.putOutboundConnections).not.toHaveBeenCalled();
+  });
+
+  test("batch add skips excluded rows and never sends an excluded touch", async () => {
+    response.touch.servers[0].protocol = "vmess";
+    response.touch.servers[1].protocol = "trojan";
+    api.getSetting.mockResolvedValueOnce({
+      setting: {
+        transparent: "close",
+        transparentType: "tproxy",
+        pacMode: "whitelist",
+        logLevel: "info",
+        bulkAddExcludedProtocols: ["vmess"],
+        bulkAddExcludedTransports: [],
+      },
+      localGFWListVersion: "",
+      localGeositeVersion: "",
+    });
+    const model = getModel();
+    await model.sync();
+    model.source.value = "local";
+    model.selectAll(true);
+    await model.batchMembership(true);
+    expect(noticeState.current?.text).toContain("North");
+    expect(api.putOutboundConnections).toHaveBeenCalledExactlyOnceWith({
+      outbound: "media",
+      touches: [
+        { id: 1, _type: "subscriptionServer", sub: 0 },
+        { id: 2, _type: "server" },
+      ],
+    });
+  });
+
+  test("removing an excluded member omits it from the full member list", async () => {
+    response.touch.servers[0].protocol = "vmess";
+    api.getSetting.mockResolvedValueOnce({
+      setting: {
+        transparent: "close",
+        transparentType: "tproxy",
+        pacMode: "whitelist",
+        logLevel: "info",
+        bulkAddExcludedProtocols: ["vmess"],
+        bulkAddExcludedTransports: [],
+      },
+      localGFWListVersion: "",
+      localGeositeVersion: "",
+    });
+    const model = getModel();
+    await model.sync();
+    await model.setMembership(model.rows.value[0], "media", false);
+    const body = api.putOutboundConnections.mock.calls[0][0];
+    expect(body.touches).not.toContainEqual(
+      expect.objectContaining({ _type: "server", id: 1 }),
+    );
+    expect(body.touches).toContainEqual({
+      id: 1,
+      _type: "subscriptionServer",
+      sub: 0,
+      outbound: "media",
+    });
   });
 });
