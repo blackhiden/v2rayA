@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	xnet "github.com/xtls/xray-core/common/net"
-	"github.com/xtls/xray-core/common/net/cnc"
-	"github.com/xtls/xray-core/common/session"
-	xcore "github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/features/routing"
+	xnet "github.com/blackhiden/xray-core/common/net"
+	"github.com/blackhiden/xray-core/common/net/cnc"
+	"github.com/blackhiden/xray-core/common/session"
+	xcore "github.com/blackhiden/xray-core/core"
+	"github.com/blackhiden/xray-core/features/routing"
 )
 
 // xrayDispatcherAdapter implements dns.RouteDispatcher using xray-core's

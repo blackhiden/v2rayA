@@ -16,7 +16,7 @@ require (
 	github.com/vishvananda/netlink v1.3.1
 	// Pseudo-version for Xray-core v26.7.28 (commit 5ca6f4b7). v26 tags are not
 	// resolvable via go mod because Xray's module path lacks the /v26 suffix.
-	github.com/xtls/xray-core v1.260327.1-0.20261031132019-a4a3dff5b20c
+	github.com/blackhiden/xray-core v1.260327.1-0.20261031132019-a4a3dff5b20c
 	golang.org/x/sys v0.49.0
 	golang.zx2c4.com/wireguard v0.0.0-20250521234502-f333402bd9cb
 	golang.zx2c4.com/wireguard/windows v1.1.1

@@ -259,4 +259,4 @@ Founded by [@mzz2017](https://github.com/mzz2017). The Material Design 3 interfa
 
 ## License
 
-[AGPL-3.0-only](LICENSE). The core is a fork of [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0).
+[AGPL-3.0-only](LICENSE). The core is a fork of [Xray-core](https://github.com/blackhiden/xray-core) (MPL-2.0).

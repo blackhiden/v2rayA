@@ -6,8 +6,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/main/commands/base"
+	"github.com/blackhiden/xray-core/core"
+	"github.com/blackhiden/xray-core/main/commands/base"
 )
 
 // Version is the v2rayA version, injected at build time via -ldflags.

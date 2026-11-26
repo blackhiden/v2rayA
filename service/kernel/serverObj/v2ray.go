@@ -862,7 +862,7 @@ func (v *V2Ray) Configuration(info PriorInfo) (c Configuration, err error) {
 func (v *V2Ray) ExportToURL() string {
 	switch v.Protocol {
 	case "vless":
-		// https://github.com/xtls/xray-core/issues/91
+		// https://github.com/blackhiden/xray-core/issues/91
 		var query = make(url.Values)
 		setValue(&query, "type", v.Net)
 		setValue(&query, "security", v.TLS)

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	clog "github.com/xtls/xray-core/common/log"
+	clog "github.com/blackhiden/xray-core/common/log"
 )
 
 func TestLiveFlowWrapperEmitsEvent(t *testing.T) {

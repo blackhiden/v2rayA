@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/xtls/xray-core/common/errors"
+	"github.com/blackhiden/xray-core/common/errors"
 )
 
 // owner is one process holding the socket a flow came from.

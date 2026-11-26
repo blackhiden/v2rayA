@@ -244,4 +244,4 @@ sudo systemctl enable --now v2raya
 
 ## Лицензия
 
-[AGPL-3.0-only](LICENSE). Ядро — форк [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0).
+[AGPL-3.0-only](LICENSE). Ядро — форк [Xray-core](https://github.com/blackhiden/xray-core) (MPL-2.0).

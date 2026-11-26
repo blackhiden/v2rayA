@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	xray_obs "github.com/xtls/xray-core/app/observatory"
-	"github.com/xtls/xray-core/app/observatory/burst"
-	"github.com/xtls/xray-core/common"
-	"github.com/xtls/xray-core/features/extension"
+	xray_obs "github.com/blackhiden/xray-core/app/observatory"
+	"github.com/blackhiden/xray-core/app/observatory/burst"
+	"github.com/blackhiden/xray-core/common"
+	"github.com/blackhiden/xray-core/features/extension"
 	"google.golang.org/protobuf/proto"
 )
 

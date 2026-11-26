@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/v2rayA/v2raya-core/dns"
-	"github.com/xtls/xray-core/common/cmdarg"
-	xcore "github.com/xtls/xray-core/core"
+	"github.com/blackhiden/xray-core/common/cmdarg"
+	xcore "github.com/blackhiden/xray-core/core"
 )
 
 // dnsModuleManager manages the lifecycle of the DNS module within v2raya-core.

@@ -16,15 +16,15 @@ import (
 	outbound_protocol "github.com/daeuniverse/outbound/protocol"
 	_ "github.com/daeuniverse/outbound/protocol/tuic" // register tuic protocol
 
-	"github.com/xtls/xray-core/common"
-	xray_buf "github.com/xtls/xray-core/common/buf"
-	"github.com/xtls/xray-core/common/errors"
-	xray_net "github.com/xtls/xray-core/common/net"
-	xray_session "github.com/xtls/xray-core/common/session"
-	"github.com/xtls/xray-core/common/task"
-	"github.com/xtls/xray-core/transport"
-	"github.com/xtls/xray-core/transport/internet"
-	"github.com/xtls/xray-core/transport/internet/stat"
+	"github.com/blackhiden/xray-core/common"
+	xray_buf "github.com/blackhiden/xray-core/common/buf"
+	"github.com/blackhiden/xray-core/common/errors"
+	xray_net "github.com/blackhiden/xray-core/common/net"
+	xray_session "github.com/blackhiden/xray-core/common/session"
+	"github.com/blackhiden/xray-core/common/task"
+	"github.com/blackhiden/xray-core/transport"
+	"github.com/blackhiden/xray-core/transport/internet"
+	"github.com/blackhiden/xray-core/transport/internet/stat"
 
 	"github.com/v2rayA/v2raya-core/hint/tlsutil"
 )

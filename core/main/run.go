@@ -14,12 +14,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/xtls/xray-core/common/cmdarg"
-	"github.com/xtls/xray-core/common/errors"
-	clog "github.com/xtls/xray-core/common/log"
-	"github.com/xtls/xray-core/common/platform"
-	"github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/main/commands/base"
+	"github.com/blackhiden/xray-core/common/cmdarg"
+	"github.com/blackhiden/xray-core/common/errors"
+	clog "github.com/blackhiden/xray-core/common/log"
+	"github.com/blackhiden/xray-core/common/platform"
+	"github.com/blackhiden/xray-core/core"
+	"github.com/blackhiden/xray-core/main/commands/base"
 )
 
 var cmdRun = &base.Command{

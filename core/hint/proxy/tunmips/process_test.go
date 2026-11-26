@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/xtls/xray-core/common/session"
+	"github.com/blackhiden/xray-core/common/session"
 )
 
 func TestExclusionDecision(t *testing.T) {

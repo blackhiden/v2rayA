@@ -244,4 +244,4 @@ SQLite 数据库 `v2raya.db` 与生成的内核配置位于配置目录：Linux 
 
 ## 许可证
 
-[AGPL-3.0-only](LICENSE)。内核是 [Xray-core](https://github.com/XTLS/Xray-core) 的分支，采用 MPL-2.0。
+[AGPL-3.0-only](LICENSE)。内核是 [Xray-core](https://github.com/blackhiden/xray-core) 的分支，采用 MPL-2.0。

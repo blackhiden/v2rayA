@@ -385,7 +385,7 @@ export function generateShareLink(srcObj: ShareForm): string | null {
   switch (srcObj.protocol) {
     case "vless":
       // todo: support reality and xhttp
-      // https://github.com/XTLS/Xray-core/discussions/716
+      // https://github.com/blackhiden/xray-core/discussions/716
       query = {
         type: srcObj.net,
         flow: srcObj.flow || "",

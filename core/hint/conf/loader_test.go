@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	hint_tunmips "github.com/v2rayA/v2raya-core/hint/proxy/tunmips"
-	xray_proxyman "github.com/xtls/xray-core/app/proxyman"
-	xray_core "github.com/xtls/xray-core/core"
-	_ "github.com/xtls/xray-core/main/confloader/external"
+	xray_proxyman "github.com/blackhiden/xray-core/app/proxyman"
+	xray_core "github.com/blackhiden/xray-core/core"
+	_ "github.com/blackhiden/xray-core/main/confloader/external"
 )
 
 const tunMipsDoc = `{
