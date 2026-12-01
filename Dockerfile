@@ -30,8 +30,6 @@ COPY ./service/go.mod ./service/go.sum ./
 COPY ./core/xray ./xray/
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    --mount=type=bind,source=go.mod,target=go.mod \
-    --mount=type=bind,source=go.sum,target=go.sum \
     set -eux; \
     go mod download
 COPY ./service .
@@ -68,8 +66,6 @@ COPY ./core/go.mod ./core/go.sum ./
 COPY ./core/xray ./xray/
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    --mount=type=bind,source=go.mod,target=go.mod \
-    --mount=type=bind,source=go.sum,target=go.sum \
     set -eux; \
     go mod download
 COPY ./core .

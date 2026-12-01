@@ -29,7 +29,6 @@ import (
 	_ "github.com/blackhiden/xray-core/app/log"
 	_ "github.com/blackhiden/xray-core/app/metrics"
 	_ "github.com/blackhiden/xray-core/app/policy"
-	_ "github.com/blackhiden/xray-core/app/reverse"
 	_ "github.com/blackhiden/xray-core/app/router"
 	_ "github.com/blackhiden/xray-core/app/stats"
 
@@ -40,7 +39,6 @@ import (
 	_ "github.com/blackhiden/xray-core/app/observatory"
 
 	// Inbound/outbound proxies.
-	_ "github.com/blackhiden/xray-core/proxy/blackhole"
 	_ "github.com/blackhiden/xray-core/proxy/dns"
 	_ "github.com/blackhiden/xray-core/proxy/dokodemo"
 	_ "github.com/blackhiden/xray-core/proxy/freedom"
