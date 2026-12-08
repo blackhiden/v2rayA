@@ -2,8 +2,7 @@
 import { computed, getCurrentScope, onScopeDispose, ref, watch } from "vue";
 import dayjs from "dayjs";
 import {
-  getHttpLatency,
-  getPingLatency,
+  getNodeLatency,
   getTouch,
   putOutboundConnections,
 } from "@/api";
@@ -93,6 +92,11 @@ export function sameWhich(a: Which, b: Which): boolean {
   );
 }
 
+/** whichKey is equal for two Whiches exactly when sameWhich holds, so it can key a Set or Map. */
+export function whichKey(w: Which): string {
+  return `${w._type}|${w.id}|${w._type === "subscriptionServer" ? w.sub : ""}`;
+}
+
 /** rowKey identifies a row across refreshes: a subscription update reorders nodes and reuses ids, so the key is what the row points at. */
 export function rowKey(row: Selectable): string {
   if (row._type === "subscription")
@@ -103,13 +107,19 @@ export function rowKey(row: Selectable): string {
 
 const latencyOf = (row: Row) => parseInt(row.pingLatency);
 
-/** compareLatency sorts numbers ascending and puts untested rows last, whatever the direction. */
+/** compareLatency sorts measured rows by latency and puts the rest (untested, testing, failed) last, whatever the direction; those compare equal, so a stable sort keeps their order. */
 export function compareLatency(a: Row, b: Row, asc = true): number {
   const x = latencyOf(a);
   const y = latencyOf(b);
-  if (isNaN(x)) return 1;
-  if (isNaN(y)) return -1;
+  if (isNaN(x) || isNaN(y)) return Number(isNaN(x)) - Number(isNaN(y));
   return asc ? x - y : y - x;
+}
+
+/** latencyFailed holds when the last test finished without a time: TIMEOUT or another error the backend returned. */
+export function latencyFailed(row: Row, testing: string): boolean {
+  return (
+    !!row.pingLatency && row.pingLatency !== testing && isNaN(latencyOf(row))
+  );
 }
 
 /** compareConnection puts connected rows first, then by latency. */
@@ -140,10 +150,20 @@ export function useNodes() {
   const ready = ref(false);
   // a response that lands after the page is gone must not overwrite what the
   // next page has since written to the store
-  let disposed = false;
-  if (getCurrentScope()) onScopeDispose(() => (disposed = true));
+  const probes = new AbortController();
+  if (getCurrentScope()) onScopeDispose(() => probes.abort());
 
   const connected = computed<Which[]>(() => touch.value.connectedServer ?? []);
+  /** the groups each node is a member of, by whichKey: a long list asks for every row */
+  const membership = computed(() => {
+    const groups = new Map<string, Set<string>>();
+    for (const c of connected.value) {
+      const key = whichKey(c);
+      if (!groups.has(key)) groups.set(key, new Set());
+      groups.get(key)!.add(c.outbound ?? "proxy");
+    }
+    return groups;
+  });
   /** the rows connected in the current outbound */
   const connectedRows = computed(() =>
     connected.value
@@ -152,7 +172,7 @@ export function useNodes() {
       .filter((x): x is { which: Which; row: Row } => x.row !== null),
   );
   function apply(res: TouchResponse) {
-    if (disposed) return;
+    if (probes.signal.aborted) return;
     const next = res.touch;
     next.subscriptions.forEach((s, i) => {
       s.status = dayjs(s.status)
@@ -200,10 +220,7 @@ export function useNodes() {
   }
 
   function inGroup(row: Row, group: string): boolean {
-    const w = whichOf(row);
-    return connected.value.some(
-      (c) => (c.outbound ?? "proxy") === group && sameWhich(c, w),
-    );
+    return membership.value.get(whichKey(whichOf(row)))?.has(group) ?? false;
   }
 
   /** toggleGroup adds the row to the group's members, or removes it. */
@@ -241,24 +258,28 @@ export function useNodes() {
 
   async function testAll(
     rows: Row[],
-    http: boolean,
     testingText: string,
   ): Promise<void> {
     const whiches = rows.map(
       (r) => ({ ...whichOf(r), sub: r.sub ?? null }) as Which,
     );
+    const previous = rows.map((r) => r.pingLatency);
     rows.forEach((r) => (r.pingLatency = testingText));
     try {
-      const res = await (http
-        ? getHttpLatency(whiches)
-        : getPingLatency(whiches));
+      const res = await getNodeLatency(whiches, probes.signal);
+      if (probes.signal.aborted) return;
       for (const w of res.whiches) {
         const row = locate(touch.value, w);
         if (row) row.pingLatency = w.pingLatency ?? "";
       }
     } catch (err) {
+      if (probes.signal.aborted) return;
       rows.forEach((r) => (r.pingLatency = ""));
       throw err;
+    } finally {
+      rows.forEach((r, i) => {
+        if (r.pingLatency === testingText) r.pingLatency = previous[i] ?? "";
+      });
     }
   }
 
@@ -266,6 +287,7 @@ export function useNodes() {
     touch,
     ready,
     connectedRows,
+    membership,
     sync,
     inGroup,
     toggleGroup,

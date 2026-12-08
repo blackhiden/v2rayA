@@ -12,22 +12,25 @@ func (t ObservatoryType) String() string {
 }
 
 const (
-	LeastPing ObservatoryType = "leastping"
+	LeastPing  ObservatoryType = "leastping"
+	LeastLoad  ObservatoryType = "leastload"
+	RoundRobin ObservatoryType = "roundrobin"
+	Random     ObservatoryType = "random"
 
 	LoadBalanceStrategyRoundRobin = "roundrobin"
 )
 
 type OutboundSetting struct {
-	ProbeURL            string          `json:"probeURL"`
-	ProbeInterval       string          `json:"probeInterval"`
-	Type                ObservatoryType `json:"type"`
+	ProbeURL      string          `json:"probeURL"`
+	ProbeInterval string          `json:"probeInterval"`
+	Type          ObservatoryType `json:"type"`
 	// Selected is the share link of the member the group routes through
 	// alone; empty means every member, balanced by the observatory. A link
 	// that matches no member is ignored, so a removed or renamed node
 	// falls back to balancing instead of breaking the group.
-	Selected            string          `json:"selected,omitempty"`
-	LoadBalanceEnabled  bool            `json:"loadBalanceEnabled"`
-	LoadBalanceStrategy string          `json:"loadBalanceStrategy"`
+	Selected            string `json:"selected,omitempty"`
+	LoadBalanceEnabled  bool   `json:"loadBalanceEnabled"`
+	LoadBalanceStrategy string `json:"loadBalanceStrategy"`
 }
 
 // DefaultOutboundSetting returns an OutboundSetting with default values.

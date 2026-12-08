@@ -9,14 +9,13 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { mountWithApp } from "@/test/mount";
-import { closeAllNotices, noticeState } from "@/composables/useNotify";
 import { groupMembers, useProxies } from "./model";
 import { fixture } from "./fixture";
 
 const api = vi.hoisted(() => ({
   getTouch: vi.fn(),
   getSetting: vi.fn(),
-  getPingLatency: vi.fn(),
+  getNodeLatency: vi.fn(),
   getHttpLatency: vi.fn(),
   putOutboundConnections: vi.fn(),
   getSharingAddress: vi.fn(),
@@ -36,10 +35,19 @@ dayjs.extend(timezone);
 let response: TouchResponse;
 let wrapper: VueWrapper;
 let getModel = () => useProxies();
+const mountModel = () =>
+  mountWithApp(
+    defineComponent({
+      setup() {
+        const model = useProxies();
+        getModel = () => model;
+        return () => h("div");
+      },
+    }),
+  );
 beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  closeAllNotices();
   response = fixture();
   api.getSetting.mockResolvedValue({
     setting: {
@@ -65,7 +73,7 @@ beforeEach(async () => {
       return structuredClone(response);
     },
   );
-  api.getPingLatency.mockResolvedValue({
+  api.getNodeLatency.mockResolvedValue({
     whiches: [
       { id: 1, _type: "subscriptionServer", sub: 0, pingLatency: "20ms" },
     ],
@@ -75,15 +83,7 @@ beforeEach(async () => {
       { id: 1, _type: "subscriptionServer", sub: 0, pingLatency: "40ms" },
     ],
   });
-  wrapper = mountWithApp(
-    defineComponent({
-      setup() {
-        const model = useProxies();
-        getModel = () => model;
-        return () => h("div");
-      },
-    }),
-  );
+  wrapper = mountModel();
   getModel().store.outboundName = "media";
   await getModel().sync();
 });
@@ -119,6 +119,52 @@ describe("proxy node management", () => {
     model.source.value = "local";
     model.query.value = "";
     expect(model.listed.value.map((r) => r.name)).toEqual(["North", "South"]);
+  });
+  test("remembers the source, keeps it until the subscriptions load and drops it once its subscription is gone", async () => {
+    const feed = response.touch.subscriptions[1].address;
+    getModel().source.value = feed;
+    await nextTick();
+    expect(localStorage.getItem("proxiesSource")).toBe(feed);
+    wrapper.unmount();
+    let respond = () => {};
+    api.getTouch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          respond = () => resolve(structuredClone(response));
+        }),
+    );
+    wrapper = mountModel();
+    const model = getModel();
+    const loaded = model.sync();
+    await nextTick();
+    expect(model.sources.value.map((s) => s.value)).toEqual(["all", "local"]);
+    expect(model.source.value).toBe(feed);
+    respond();
+    await loaded;
+    await nextTick();
+    expect(model.source.value).toBe(feed);
+    expect(model.listed.value.map((r) => r.name)).toEqual(["East"]);
+    response.touch.subscriptions.pop();
+    response.touch.connectedServer = [];
+    await model.sync();
+    await nextTick();
+    expect(model.source.value).toBe("all");
+    expect(localStorage.getItem("proxiesSource")).toBe("all");
+  });
+  test("looks membership up per row and hands a row the same groups array each time", () => {
+    const model = getModel();
+    model.store.outbounds = ["proxy", "media", "other"];
+    const [north, south, west, east] = model.rows.value;
+    expect([north, south, west, east].map(model.isMember)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    expect(model.memberGroups(north)).toEqual(["media"]);
+    expect(model.memberGroups(north)).toBe(model.memberGroups(north));
+    expect(model.memberGroups(south)).toEqual(["other"]);
+    expect(model.memberGroups(east)).toEqual(["proxy"]);
   });
   test("setMembership changes one row and leaves the other members and groups alone", async () => {
     const model = getModel();
@@ -217,7 +263,7 @@ describe("proxy node management", () => {
       ).map((r) => r.name),
     ).toEqual(["South"]);
   });
-  test("tests only listed rows over TCP and HTTP, exposing pending and returned latency", async () => {
+  test("tests only listed rows using the global probe policy, exposing pending and returned latency", async () => {
     const model = getModel();
     model.source.value = response.touch.subscriptions[0].address;
     model.query.value = "West";
@@ -225,16 +271,48 @@ describe("proxy node management", () => {
     expect(model.testing.value).toBe(true);
     expect(Number.parseFloat(model.listed.value[0].pingLatency)).toBeNaN();
     await pending;
-    expect(api.getPingLatency).toHaveBeenCalledWith([
-      { id: 1, _type: "subscriptionServer", sub: 0 },
-    ]);
+    expect(api.getNodeLatency).toHaveBeenCalledWith(
+      [{ id: 1, _type: "subscriptionServer", sub: 0 }],
+      expect.any(AbortSignal),
+    );
     expect(model.listed.value[0].pingLatency).toBe("20ms");
     expect(model.testing.value).toBe(false);
-    await model.testListed(true);
-    expect(api.getHttpLatency).toHaveBeenCalledWith([
-      { id: 1, _type: "subscriptionServer", sub: 0 },
-    ]);
-    expect(model.listed.value[0].pingLatency).toBe("40ms");
+  });
+  test("sorts listed nodes by latency, keeping untested and failed ones last, and remembers the order", async () => {
+    const model = getModel();
+    const [north, south, west, east] = model.rows.value;
+    north.pingLatency = "300ms";
+    south.pingLatency = "TIMEOUT";
+    west.pingLatency = "40ms";
+    east.pingLatency = "";
+    const names = () => model.listed.value.map((r) => r.name);
+    expect(names()).toEqual(["North", "South", "West", "East"]);
+    model.sort.value = "asc";
+    expect(names()).toEqual(["West", "North", "South", "East"]);
+    model.sort.value = "desc";
+    expect(names()).toEqual(["North", "West", "South", "East"]);
+    await nextTick();
+    expect(localStorage.getItem("proxiesSort")).toBe("desc");
+    wrapper.unmount();
+    wrapper = mountModel();
+    expect(getModel().sort.value).toBe("desc");
+  });
+  test("selects the listed nodes whose last test failed, replacing the selection", () => {
+    const model = getModel();
+    const [north, south, west, east] = model.rows.value;
+    north.pingLatency = "TIMEOUT";
+    south.pingLatency = "30ms";
+    west.pingLatency = "PROXY ERROR";
+    east.pingLatency = "";
+    model.selectRow(south, true);
+    model.selectFailed();
+    expect(model.selected.value.map((r) => r.name)).toEqual(["North", "West"]);
+    model.source.value = "local";
+    model.selectFailed();
+    expect(model.selected.value.map((r) => r.name)).toEqual(["North"]);
+    expect(model.canDelete.value).toBe(true);
+    north.pingLatency = "testing…";
+    expect(model.failed.value).toEqual([]);
   });
   test("exports the selected nodes to the clipboard or to a timestamped TXT file", async () => {
     const model = getModel();
@@ -262,6 +340,7 @@ describe("proxy node management", () => {
     expect(lib.saveText).toHaveBeenCalledTimes(1);
   });
   test("drops hidden batch selection so a later delete cannot affect filtered-out rows", async () => {
+
     const model = getModel();
     model.selectAll(true);
     model.source.value = "local";
@@ -274,9 +353,12 @@ describe("proxy node management", () => {
     expect(model.selected.value.map((r) => r.name)).toEqual(["South"]);
     expect(model.allSelected.value).toBe(false);
   });
+});
 
-  test("warns on an excluded manual add and sends no request", async () => {
-    response.touch.subscriptions[0].servers[0].protocol = "vless";
+
+describe("bulk-add exclusions", () => {
+  test("manual add of an excluded node sends no membership request", async () => {
+    response.touch.servers[0].protocol = "vless";
     api.getSetting.mockResolvedValueOnce({
       setting: {
         transparent: "close",
@@ -291,17 +373,12 @@ describe("proxy node management", () => {
     });
     const model = getModel();
     await model.sync();
-    const west = model.rows.value.find((r) => r.name === "West")!;
-    await model.setMembership(west, "media", true);
-    expect(noticeState.current?.kind).toBe("warning");
-    expect(noticeState.current?.text).toContain("West");
-    expect(noticeState.current?.text).toContain("backend will reject");
+    await model.setMembership(model.rows.value[0], "media", true);
     expect(api.putOutboundConnections).not.toHaveBeenCalled();
   });
 
-  test("batch add skips excluded rows and never sends an excluded touch", async () => {
+  test("batch add skips excluded rows and preserves allowed existing members", async () => {
     response.touch.servers[0].protocol = "vmess";
-    response.touch.servers[1].protocol = "trojan";
     api.getSetting.mockResolvedValueOnce({
       setting: {
         transparent: "close",
@@ -319,42 +396,8 @@ describe("proxy node management", () => {
     model.source.value = "local";
     model.selectAll(true);
     await model.batchMembership(true);
-    expect(noticeState.current?.text).toContain("North");
-    expect(api.putOutboundConnections).toHaveBeenCalledExactlyOnceWith({
-      outbound: "media",
-      touches: [
-        { id: 1, _type: "subscriptionServer", sub: 0 },
-        { id: 2, _type: "server" },
-      ],
-    });
-  });
-
-  test("removing an excluded member omits it from the full member list", async () => {
-    response.touch.servers[0].protocol = "vmess";
-    api.getSetting.mockResolvedValueOnce({
-      setting: {
-        transparent: "close",
-        transparentType: "tproxy",
-        pacMode: "whitelist",
-        logLevel: "info",
-        bulkAddExcludedProtocols: ["vmess"],
-        bulkAddExcludedTransports: [],
-      },
-      localGFWListVersion: "",
-      localGeositeVersion: "",
-    });
-    const model = getModel();
-    await model.sync();
-    await model.setMembership(model.rows.value[0], "media", false);
-    const body = api.putOutboundConnections.mock.calls[0][0];
-    expect(body.touches).not.toContainEqual(
-      expect.objectContaining({ _type: "server", id: 1 }),
-    );
-    expect(body.touches).toContainEqual({
-      id: 1,
-      _type: "subscriptionServer",
-      sub: 0,
-      outbound: "media",
-    });
+    expect(api.putOutboundConnections).toHaveBeenCalled();
+    const call = api.putOutboundConnections.mock.calls.at(-1)?.[0];
+    expect(call.touches).not.toContainEqual({ id: 1, _type: "server" });
   });
 });

@@ -248,7 +248,10 @@ func (t *Template) resolveOutbounds(
 			continue
 		}
 		outboundSetting := serverData.OutboundName2Setting[outboundName]
-		loadBalance := outboundSetting.LoadBalanceEnabled && len(sInfos) > 1
+		// A local per-group round-robin policy takes precedence. If it is off,
+		// retain upstream native strategies from OutboundSetting.Type and expose
+		// the group's members as a selector balancer with an explicit fallback.
+		loadBalance := len(sInfos) > 1 && (outboundSetting.LoadBalanceEnabled || outboundSetting.Type.String() != "")
 		groupTag := GroupWrapper(outboundName)
 
 		if !loadBalance {
@@ -283,6 +286,9 @@ func (t *Template) resolveOutbounds(
 		for _, sInfo := range sInfos {
 			index := serverInfo2Index[sInfo]
 			memberTag := fmt.Sprintf("%s_%d", groupTag, index)
+			if !outboundSetting.LoadBalanceEnabled && outboundSetting.Type.String() != "" {
+				memberTag = GroupWrapper(sInfo.Info.GetName())
+			}
 			c, err := sInfo.Info.Configuration(serverObj.PriorInfo{
 				Variant:     t.Variant,
 				CoreVersion: t.CoreVersion,

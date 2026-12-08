@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import {
@@ -33,6 +33,8 @@ const {
   query,
   source,
   sources,
+  sort,
+  sorts,
   view,
   loading,
   loadError,
@@ -40,8 +42,8 @@ const {
   testing,
   rows,
   listed,
+  failed,
   selected,
-  selectedKeys,
   allSelected,
   canDelete,
   preferred,
@@ -50,6 +52,17 @@ const {
   bulkRemoveByLatency,
 } = model;
 const disabled = computed(() => busy.value || loading.value);
+// A subscription can hold well over a thousand nodes, and mounting every card
+// at once freezes the page: a page of rows is mounted, and the
+// sentinel under the last one adds the next as it scrolls into view.
+// Selection, tests and batch actions still work on the whole listed set.
+const PAGE = 60;
+const limit = ref(PAGE);
+const shown = computed(() => listed.value.slice(0, limit.value));
+watch([query, source, sort, view], () => (limit.value = PAGE));
+function more(visible: boolean) {
+  if (visible) limit.value += PAGE;
+}
 // Ctrl/Cmd+A selects every listed node, Escape clears (list view), "/" goes to the search
 useHotkeys((event) => {
   const ctrl = event.ctrlKey || event.metaKey;
@@ -153,6 +166,15 @@ onMounted(sync);
             hide-details
             class="proxies__source"
           />
+          <v-select
+            v-model="sort"
+            :items="sorts"
+            :label="t('proxies.sort')"
+            variant="outlined"
+            density="compact"
+            hide-details
+            class="proxies__sort"
+          />
           <v-spacer />
           <v-btn
             variant="tonal"
@@ -211,6 +233,14 @@ onMounted(sync);
             <span class="md3-label-large">{{
               t("common.selectedCount", selected.length)
             }}</span>
+            <!-- on a phone with a selection it moves into the menu to keep the bar on screen -->
+            <v-btn
+              v-if="failed.length && !(compact && selected.length)"
+              variant="text"
+              :disabled="disabled"
+              @click="model.selectFailed()"
+              >{{ t("proxies.selectFailed") }}</v-btn
+            >
             <template v-if="selected.length">
               <v-btn
                 variant="text"
@@ -229,6 +259,13 @@ onMounted(sync);
                   >
                 </template>
                 <v-list density="compact" min-width="240">
+                  <template v-if="failed.length">
+                    <v-list-item
+                      :title="t('proxies.selectFailed')"
+                      @click="model.selectFailed()"
+                    />
+                    <v-divider class="my-1" />
+                  </template>
                   <template v-for="add in [true, false]" :key="String(add)">
                     <v-list-subheader>{{
                       t(add ? "proxies.addToGroup" : "proxies.removeFromGroup")
@@ -336,7 +373,7 @@ onMounted(sync);
           </div>
           <div v-if="view === 'cards'" class="proxies__cards">
             <NodeCard
-              v-for="row in listed"
+              v-for="row in shown"
               :key="rowKey(row)"
               :row="row"
               :source="model.sourceName(row)"
@@ -344,7 +381,7 @@ onMounted(sync);
               :groups="store.outbounds"
               :member-groups="model.memberGroups(row)"
               :in-use="!!preferred && rowKey(preferred) === rowKey(row)"
-              :checked="selectedKeys.includes(rowKey(row))"
+              :checked="model.isSelected(row)"
               :disabled="disabled"
               :testing="testing"
               @check="model.selectRow(row, $event)"
@@ -358,7 +395,7 @@ onMounted(sync);
             class="proxies__list"
           >
             <NodeListItem
-              v-for="row in listed"
+              v-for="row in shown"
               :key="rowKey(row)"
               :row="row"
               :source="model.sourceName(row)"
@@ -366,13 +403,24 @@ onMounted(sync);
               :groups="store.outbounds"
               :member-groups="model.memberGroups(row)"
               :in-use="!!preferred && rowKey(preferred) === rowKey(row)"
-              :checked="selectedKeys.includes(rowKey(row))"
+              :checked="model.isSelected(row)"
               :disabled="disabled"
               :testing="testing"
               @check="model.selectRow(row, $event)"
               @action="(action, group) => model.nodeAction(row, action, group)"
             />
           </v-list>
+          <!-- keyed by the limit: a new observer reports at once, so a
+               sentinel still in view after a page loads asks for the next -->
+          <div
+            v-if="shown.length < listed.length"
+            :key="limit"
+            v-intersect="{
+              handler: more,
+              options: { rootMargin: '0px 0px 480px' },
+            }"
+            class="proxies__more"
+          />
         </template>
       </section>
     </template>
@@ -389,7 +437,8 @@ onMounted(sync);
 .proxies__label {
   min-width: 40px;
 }
-.proxies__source {
+.proxies__source,
+.proxies__sort {
   max-width: 220px;
   min-width: 160px;
 }
@@ -414,6 +463,9 @@ onMounted(sync);
 }
 .proxies--expanded .proxies__cards {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.proxies__more {
+  height: 1px;
 }
 .proxies__batch {
   display: flex;

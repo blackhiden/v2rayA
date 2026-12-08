@@ -33,10 +33,17 @@ export default {
     },
     "membersOnly": "Somente membros",
     "source": "Origem",
+    "sort": "Ordenar",
+    "sorts": {
+      "none": "Padrão",
+      "asc": "Menor latência primeiro",
+      "desc": "Maior latência primeiro"
+    },
     "inUse": "Em uso",
     "addToGroup": "Adicionar ao grupo de proxy",
     "removeFromGroup": "Remover do grupo de proxy",
     "selectAll": "Selecionar todos",
+    "selectFailed": "Selecionar os que falharam",
     "autoUpdate": "Atualização automática",
     "noSubscriptions": "Nenhuma assinatura ainda",
     "noSubscriptionsHint": "Importe um endereço de assinatura; seus nós ficam agrupados aqui, atualizados manualmente ou por agenda.",
@@ -56,7 +63,7 @@ export default {
     "switchNode": "Trocar",
     "proxyGroup": "Grupo de proxy",
     "editGroup": "Adicionar ou remover nós",
-    "autoFastest": "Automático (menor latência)",
+    "autoFastest": "Automático (estratégia do grupo)",
     "emptyGroup": "Este grupo não tem nós",
     "updateAll": "Atualizar todas",
     "updatedAt": "Atualizado {time}",
@@ -120,11 +127,35 @@ export default {
     "saveFailed": "Falha ao salvar o servidor: {message}"
   },
   "subscription": {
+    "updateMode": "Atualização automática da assinatura",
+    "updateModes": {
+      "disabled": "Desativada",
+      "onStart": "Ao iniciar o serviço",
+      "interval": "Em um intervalo",
+      "intervalFailsafe": "Em um intervalo com recuperação de falha"
+    },
+    "updateModeHelp": {
+      "disabled": "A assinatura muda apenas quando você a atualiza manualmente.",
+      "onStart": "Atualiza uma vez a cada início do v2rayA e imediatamente ao alterar o endereço ou a política de atualização.",
+      "interval": "Atualiza ao iniciar e depois no intervalo configurado.",
+      "intervalFailsafe": "Atualiza ao iniciar e no intervalo regular. Se todos os servidores da assinatura ficarem indisponíveis, repete no intervalo de falha até que um funcione."
+    },
+    "allowDirectRecovery": "Ignorar a rota de download da assinatura durante a recuperação",
+    "recoveryRouteHelp": "Permite download direto se a recuperação pelo proxy configurado falhar. Atualizações manuais e regulares mantêm a rota escolhida. Tentativas diretas são registradas; a rede pode ver o endereço do serviço de assinatura.",
+    "updateIntervalMinutes": "Intervalo regular (minutos)",
+    "regularHelp": "Obrigatório. Digite um número inteiro de minutos, no mínimo 1.",
+    "failureIntervalMinutes": "Repetir na falha (minutos)",
+    "failureHelp": "Obrigatório, mínimo de 1 minuto. Atualiza enquanto todos os servidores estão indisponíveis; para quando um funcionar.",
+    "intervalInvalid": "Insira um inteiro de {minimum} a 525600.",
+    "coreStoppedDirect": "O núcleo está parado. Atualizar sem o proxy?",
+    "coreStoppedDirectAll": "O núcleo está parado. Atualizar todas as assinaturas sem o proxy?",
+    "nodeDns": "DNS dos nós",
+    "nodeDnsHint": "auto mantém a ordem atual; ou informe um DNS UDP, TCP, TLS ou HTTPS com IP puro. Só se aplica com o sequestro de DNS ativado. DoH precisa de uma URL com caminho, como https://1.1.1.1/dns-query. Testes de latência e downloads de assinaturas não mudam.",
     "settingsTitle": "Atualização de assinaturas",
     "remarks": "Observações",
     "numberServers": "Número de servidores",
     "subscription": "Assinatura",
-    "autoSelect": "Conectar automaticamente aos novos servidores da assinatura após uma atualização automática",
+    "autoSelect": "Conectar automaticamente a novos servidores da assinatura após uma atualização automática",
     "autoSelectLabel": "Seleção automática",
     "updated": "Assinatura atualizada",
     "saved": "Assinatura salva",
@@ -159,7 +190,6 @@ export default {
     "exportSaved": "{file} exportado",
     "moreActions": "Mais ações",
     "helpManual": "Ajuda e manual",
-    "switchSite": "Mudar para o site alternativo",
     "addOutbound": "Adicionar um grupo de proxy",
     "add": "Adicionar",
     "close": "Fechar",
@@ -202,7 +232,7 @@ export default {
     "autoUpdateGfwlist": "Atualizar GFWList automaticamente",
     "preferModeWhenUpdate": "Modo ao atualizar assinaturas e GFWList",
     "tproxyExcludedInterfaces": "Prefixos de interfaces excluídos",
-    "tproxyExcludedInterfacesPlaceholder": "docker*, veth*, wg*, ppp*, br-*",
+    "tproxyExcludedInterfacesPlaceholder": "docker*, veth*, wg*, ppp*",
     "tunAutoRoute": "Rota automática",
     "ipForwardOn": "Encaminhamento de IP",
     "portSharingOn": "Compartilhamento de portas",
@@ -241,7 +271,7 @@ export default {
       "gfwlist": "Baseia-se na data de modificação do arquivo, que às vezes é posterior à versão mais recente online.",
       "transparentProxy": "Com o proxy transparente ativado, nenhuma configuração extra é necessária e todo o tráfego TCP passará pelo v2rayA. Para fornecer proxy a outros computadores e ao Docker pelo gateway, ative a opção 'Compartilhar na LAN'.",
       "transparentType": "★tproxy: suporta UDP, mas não Docker. ★redirect: compatível com Docker, mas não suporta UDP; quando a interceptação de DNS está ativada, também precisa ocupar a porta local 53 para evitar a poluição do DNS. ★tun: o núcleo abre um dispositivo TUN e assume a rota padrão; funciona em Linux, Windows e macOS, suporta UDP, exclui o v2rayA e o núcleo automaticamente e permite excluir outros processos pelo nome. No Windows e no macOS, aplicativos que consultam diretamente um resolvedor da rede local ainda o ignoram.",
-      "tproxyExcludedInterfaces": "Defina os prefixos das interfaces de rede que não devem passar pelo proxy transparente. O curinga * é aceito (convertido automaticamente em + no modo iptables). Por exemplo: docker*, veth*, wg*, ppp*, br-*. Separe vários prefixos com vírgulas.",
+      "tproxyExcludedInterfaces": "Defina os prefixos das interfaces de rede que não devem passar pelo proxy transparente. O curinga * é aceito (convertido automaticamente em + no modo iptables). Por exemplo: docker*, veth*, wg*, ppp*. Separe vários prefixos com vírgulas. No OpenWrt, as pontes LAN passam pelo proxy por padrão; adicionar br-* aqui as exclui.",
       "tunAutoRoute": "Quando ativado, o v2rayA instala as rotas por conta própria e altera as configurações de DNS do sistema quando a interceptação de DNS está ativada. Quando desativado, você deverá fornecer scripts de configuração e remoção que configurem o roteamento.",
       "tunExcludeProcesses": "Nomes de processos cujo tráfego não passa pelo proxy, um por linha, por exemplo chrome.exe ou firefox. O v2rayA e o núcleo são sempre excluídos. O processo é identificado pelo nome do executável dono do socket; um socket fechado antes da consulta ou uma porta reutilizada por outro processo não podem ser atribuídos. Quando a interceptação de DNS está ativada, as consultas desses processos continuam sendo respondidas pelo módulo DNS do núcleo.",
       "pacMode": "Aqui você pode definir a regra de divisão de tráfego da porta de regras. Por padrão, a porta da \"Regra de divisão de tráfego\" é 20172 e usa o protocolo HTTP.",
@@ -410,15 +440,16 @@ export default {
     "founded": "Fundado por {'@'}mzz2017.",
     "local": "Todos os dados ficam nesta máquina; nada é enviado à nuvem.",
     "report": "Problemas encontrados durante o uso podem ser relatados em {discussions}.",
-    "discussions": "discussões"
+    "discussions": "discussões",
+    "website": "Site"
   },
   "axios": {
     "messages": {
       "optimizeBackend": "Alterar o endereço do serviço v2rayA?",
       "noBackendFound": "Não foi possível encontrar o v2rayA em {url}. Verifique se o v2rayA está em execução nesse endereço.",
       "cannotCommunicate": [
-        "Não foi possível comunicar. Se o serviço estiver em execução e as portas estiverem abertas corretamente, o navegador atual pode não permitir que sites HTTPS acessem recursos HTTP. Tente usar o Chrome ou mudar para o site HTTP alternativo.",
-        "Não foi possível comunicar. O Firefox não permite que sites HTTPS acessem recursos HTTP. Tente mudar para o site HTTP alternativo."
+        "Não foi possível comunicar. Se o serviço estiver em execução e a porta estiver aberta, o navegador pode estar bloqueando o acesso desta página HTTPS a um endereço HTTP. Tente o Chrome ou abra a interface por HTTP no próprio endereço do serviço.",
+        "Não foi possível comunicar. O Firefox não permite que páginas HTTPS acessem endereços HTTP. Abra a interface por HTTP no próprio endereço do serviço, como http://localhost:2017."
       ]
     }
   },
@@ -450,6 +481,7 @@ export default {
       "global": "Tudo pelo proxy, rede local direto",
       "minimal": "Só os serviços estrangeiros comuns pelo proxy, o resto direto",
       "russia": "Sites russos direto, exceções e o restante pelo proxy",
+      "iran": "Sites iranianos direto, o restante pelo proxy",
       "ads": "Bloquear domínios de publicidade",
       "streaming": "Streaming pelo proxy (Netflix, Disney, HBO, Prime Video, YouTube, Spotify, TikTok)",
       "social": "Redes sociais pelo proxy",
@@ -564,7 +596,12 @@ export default {
     "type": "Tipo",
     "loadBalance": "Balanceamento de Carga",
     "loadBalanceStrategy": "Estratégia de Balanceamento",
-    "roundRobin": "Round Robin"
+    "roundRobin": "Round Robin",
+    "strategies": {
+      "leastLoad": "Menor carga",
+      "roundRobin": "Rodízio",
+      "random": "Aleatório"
+    }
   },
   "proxyGroup": {
     "searchNodes": "Pesquisar nós...",
@@ -711,6 +748,8 @@ export default {
     "LINK_UNSUPPORTED_CIPHER": "Cifra não suportada: {cipher}; use aes-128-gcm, aes-256-gcm, chacha20-ietf-poly1305 ou um método 2022-blake3",
     "LINK_MALFORMED": "Link {protocol} malformado: {detail}",
     "SUBSCRIPTION_FETCH_FAILED": "Não foi possível obter a assinatura de {host}: {detail}",
+    "NODE_DNS_INVALID": "Use um endereço DNS com IP via UDP, TCP, TLS ou HTTPS que não aponte para o listener DNS deste serviço.",
+    "NODE_DNS_CONFLICT": "O domínio do nó {domain} usa DNS diferentes nas assinaturas conectadas. Escolha o mesmo endereço para o domínio compartilhado.",
     "SUBSCRIPTION_EMPTY": "A assinatura não contém servidores.",
     "SUBSCRIPTION_NOT_FOUND": "A assinatura #{id} não existe. Recarregue a página.",
     "SERVER_NOT_FOUND": "O servidor #{id} não existe (há {count} servidores). Recarregue a página.",
@@ -803,5 +842,15 @@ export default {
     "wouldEmptyGroup": "Não é possível remover todos os nós - o grupo ficaria vazio",
     "confirm": "Remover",
     "success": "Removido(s) {count} nó(s) de {group}"
+  },
+  "nodeProbe": {
+    "mode": "Modo de verificação dos nós",
+    "server": "Até o servidor",
+    "proxy": "Pelo proxy",
+    "url": "URL de teste",
+    "title": "Verificação dos nós",
+    "hint": "Vale para o painel e a lista de nós. Até o servidor verifica a conexão; Pelo proxy solicita um site por cada nó.",
+    "urlHint": "Deixe vazio para usar https://gstatic.com/generate_204. A falha também pode indicar que o site de destino está indisponível.",
+    "invalidUrl": "Insira uma URL HTTP(S) sem credenciais."
   }
 };

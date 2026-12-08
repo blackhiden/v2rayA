@@ -3,15 +3,10 @@ package iptables
 import (
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 
 	"github.com/v2rayA/v2rayA/common/cmds"
 	"github.com/v2rayA/v2rayA/kernel/v2ray/asset"
-)
-
-var (
-	TproxyNotSkipBr string
 )
 
 type tproxy interface {
@@ -39,9 +34,6 @@ func (t *legacyTproxy) AddIPWhitelist(cidr string) {
 	// avoid duplication
 	t.RemoveIPWhitelist(cidr)
 	pos := 7
-	if notSkip, _ := strconv.ParseBool(TproxyNotSkipBr); notSkip {
-		pos--
-	}
 
 	var commands string
 	commands = fmt.Sprintf(`iptables -w 2 -t mangle -I TP_RULE %v -d %s -j RETURN`, pos, cidr)
@@ -297,13 +289,13 @@ func (t *nftTproxy) GetSetupCommands(dnsHijack bool) Setter {
     chain tp_pre {
         iifname "lo" mark & 0xc0 != 0x40 return
         meta l4proto { tcp, udp } fib saddr type != local fib daddr type != local jump tp_rule
-` + nftDnsTproxyToModule(dnsHijack) + `
+` + nftTproxyDNSBypass(dnsHijack) + `
         # 通用 TPROXY 规则
         meta l4proto { tcp, udp } mark & 0xc0 == 0x40 tproxy ip to 127.0.0.1:52345
         meta l4proto { tcp, udp } mark & 0xc0 == 0x40 tproxy ip6 to [::1]:52345
     }
 
-` + nftDnsMarkChain(dnsHijack) + `
+` + nftTproxyDNSChains(dnsHijack) + `
     chain output {
         type route hook output priority mangle - 5; policy accept;
 ` + nftDnsMarkHooks(dnsHijack) + `
@@ -352,10 +344,9 @@ func (t *nftTproxy) GetSetupCommands(dnsHijack bool) Setter {
     }
 }
 `
-	// Port 53 is marked for the DNS module while interception is on. With the
-	// opt-out it is already returned at the start of tp_rule, before a stale
-	// conntrack mark can reach the generic TPROXY rule.
-	dnsPortRule := "        meta l4proto { tcp, udp } th dport 53 jump tp_mark\n"
+	// Mark the DNS request only. Saving the proxy mark on the connection
+	// would route the module's reply back through the transparent proxy.
+	dnsPortRule := "        meta l4proto { tcp, udp } th dport 53 jump dns_mark\n"
 	if !dnsHijack {
 		dnsPortRule = ""
 	}

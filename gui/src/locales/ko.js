@@ -33,10 +33,17 @@ export default {
     },
     "membersOnly": "구성원만",
     "source": "출처",
+    "sort": "정렬",
+    "sorts": {
+      "none": "기본",
+      "asc": "지연 시간 낮은 순",
+      "desc": "지연 시간 높은 순"
+    },
     "inUse": "사용 중",
     "addToGroup": "프록시 그룹에 추가",
     "removeFromGroup": "프록시 그룹에서 제거",
     "selectAll": "전체 선택",
+    "selectFailed": "실패한 노드 선택",
     "autoUpdate": "자동 업데이트",
     "noSubscriptions": "아직 구독이 없습니다",
     "noSubscriptionsHint": "구독 주소를 가져오면 해당 노드가 여기에 함께 보관되고 수동 또는 예약으로 업데이트됩니다.",
@@ -56,7 +63,7 @@ export default {
     "switchNode": "전환",
     "proxyGroup": "프록시 그룹",
     "editGroup": "노드 추가/삭제",
-    "autoFastest": "자동 (최저 지연 시간)",
+    "autoFastest": "자동 (그룹 전략)",
     "emptyGroup": "이 그룹에 노드가 없습니다",
     "updateAll": "모두 업데이트",
     "updatedAt": "업데이트: {time}",
@@ -120,11 +127,35 @@ export default {
     "saveFailed": "서버 저장 실패: {message}"
   },
   "subscription": {
+    "updateMode": "구독 자동 업데이트",
+    "updateModes": {
+      "disabled": "사용 안 함",
+      "onStart": "서비스 시작 시",
+      "interval": "주기적으로",
+      "intervalFailsafe": "주기적 업데이트 및 장애 복구"
+    },
+    "updateModeHelp": {
+      "disabled": "수동으로 업데이트할 때만 구독이 변경됩니다.",
+      "onStart": "v2rayA가 시작될 때마다 한 번, 주소나 업데이트 정책을 변경하면 즉시 한 번 업데이트합니다.",
+      "interval": "시작할 때 한 번 업데이트한 뒤 설정된 주기로 업데이트합니다.",
+      "intervalFailsafe": "시작 시와 정기 주기에 업데이트합니다. 구독의 모든 서버가 사용할 수 없으면 하나가 복구될 때까지 장애 주기로 다시 시도합니다."
+    },
+    "allowDirectRecovery": "장애 복구 중 구독 다운로드 경로 규칙 무시",
+    "recoveryRouteHelp": "설정된 프록시를 통한 복구가 실패하면 직접 다운로드를 허용합니다. 수동 및 정기 업데이트 경로는 유지됩니다. 직접 시도는 기록되며 네트워크에 구독 서비스 주소가 노출됩니다.",
+    "updateIntervalMinutes": "정기 간격 (분)",
+    "regularHelp": "필수입니다. 1 이상의 정수(분)를 입력하세요.",
+    "failureIntervalMinutes": "실패 재시도 (분)",
+    "failureHelp": "필수, 최소 1분. 모든 서버가 불가능할 때 갱신하며 하나가 복구되면 재시도를 중지합니다.",
+    "intervalInvalid": "{minimum}부터 525600까지의 정수를 입력하세요.",
+    "coreStoppedDirect": "코어가 중지되었습니다. 프록시를 거치지 않고 업데이트하시겠습니까?",
+    "coreStoppedDirectAll": "코어가 중지되었습니다. 모든 구독을 프록시를 거치지 않고 업데이트하시겠습니까?",
+    "nodeDns": "노드 DNS",
+    "nodeDnsHint": "auto는 기존 순서를 유지합니다. 또는 순수 IP 기반 UDP, TCP, TLS, HTTPS DNS를 입력하세요. DNS 하이재킹이 켜져 있을 때만 적용됩니다. DoH에는 https://1.1.1.1/dns-query처럼 경로가 포함된 URL이 필요합니다. 지연 시간 테스트와 구독 다운로드에는 영향이 없습니다.",
     "settingsTitle": "구독 업데이트",
     "remarks": "별칭",
     "numberServers": "서버 수",
     "subscription": "구독",
-    "autoSelect": "구독이 자동 업데이트된 후 구독의 새 서버에 자동으로 연결",
+    "autoSelect": "구독 자동 업데이트 후 새 서버에 자동으로 연결",
     "autoSelectLabel": "자동 선택",
     "updated": "구독 업데이트됨",
     "saved": "구독 저장됨",
@@ -159,7 +190,6 @@ export default {
     "exportSaved": "{file} 저장됨",
     "moreActions": "추가 작업",
     "helpManual": "도움말 및 설명서",
-    "switchSite": "대체 사이트로 전환",
     "addOutbound": "프록시 그룹 추가",
     "add": "추가",
     "close": "닫기",
@@ -202,7 +232,7 @@ export default {
     "autoUpdateGfwlist": "GFWList 자동 업데이트",
     "preferModeWhenUpdate": "구독 및 GFWList 업데이트 시 모드",
     "tproxyExcludedInterfaces": "제외할 인터페이스 접두사",
-    "tproxyExcludedInterfacesPlaceholder": "docker*, veth*, wg*, ppp*, br-*",
+    "tproxyExcludedInterfacesPlaceholder": "docker*, veth*, wg*, ppp*",
     "tunAutoRoute": "자동 라우트",
     "ipForwardOn": "IP 포워딩",
     "portSharingOn": "포트 공유",
@@ -241,7 +271,7 @@ export default {
       "gfwlist": "파일의 수정 시각을 기준으로 하므로 온라인 최신 버전보다 이후일 수 있습니다.",
       "transparentProxy": "투명 프록시를 켜면 추가 설정 없이 모든 TCP 트래픽이 v2rayA를 통과합니다. 다른 컴퓨터와 Docker에 게이트웨이로 프록시 서비스를 제공하려면 'LAN에서 공유' 옵션을 켜세요.",
       "transparentType": "★tproxy: UDP를 지원하지만 Docker는 지원하지 않습니다. ★redirect: Docker에 적합하지만 UDP를 지원하지 않습니다. DNS 가로채기가 켜져 있을 때 DNS 오염 방지를 위해 로컬 포트 53을 사용합니다. ★tun: 코어가 TUN 장치를 열고 기본 라우트를 가져갑니다. Linux, Windows, macOS와 UDP를 지원하며 v2rayA와 코어를 자동으로 제외하고 다른 프로세스를 이름으로 제외할 수 있습니다. Windows와 macOS에서는 LAN DNS에 직접 질의하는 애플리케이션이 여전히 우회합니다.",
-      "tproxyExcludedInterfaces": "투명 프록시를 거치지 않을 네트워크 인터페이스 접두사를 설정합니다. 와일드카드 *를 지원합니다(iptables 모드에서는 자동으로 +로 변환). 예: docker*, veth*, wg*, ppp*, br-*. 여러 접두사는 쉼표로 구분하세요.",
+      "tproxyExcludedInterfaces": "투명 프록시를 거치지 않을 네트워크 인터페이스 접두사를 설정합니다. 와일드카드 *를 지원합니다(iptables 모드에서는 자동으로 +로 변환). 예: docker*, veth*, wg*, ppp*. 여러 접두사는 쉼표로 구분하세요. OpenWrt에서는 기본적으로 LAN 브리지 트래픽도 프록시를 거칩니다. 여기에 br-*를 추가하면 제외됩니다.",
       "tunAutoRoute": "활성화하면 v2rayA가 라우트를 직접 설치하고 DNS 가로채기가 켜져 있을 때 시스템 DNS 설정을 변경합니다. 비활성화하면 라우팅을 직접 구성할 시작/종료 스크립트를 제공해야 합니다.",
       "tunExcludeProcesses": "트래픽이 프록시를 우회할 프로세스 이름을 한 줄에 하나씩 입력합니다. 예: chrome.exe 또는 firefox. v2rayA와 코어는 항상 제외됩니다. 소켓 소유자의 실행 파일 이름으로 식별하므로, 조회 전에 닫힌 소켓이나 다른 프로세스가 재사용한 포트는 식별할 수 없습니다. DNS 가로채기가 켜져 있으면 제외된 프로세스의 질의는 여전히 코어의 DNS 모듈이 응답합니다.",
       "pacMode": "여기에서 규칙 포트의 트래픽 분할 규칙을 설정할 수 있습니다. 기본적으로 \"트래픽 분할 규칙\" 포트는 20172이며 HTTP 프로토콜입니다.",
@@ -410,15 +440,16 @@ export default {
     "founded": "{'@'}mzz2017가 시작한 프로젝트입니다.",
     "local": "모든 데이터는 이 컴퓨터에만 저장되며 클라우드로 전송되지 않습니다.",
     "report": "사용 중 발견한 문제는 {discussions}에 제보할 수 있습니다.",
-    "discussions": "discussions"
+    "discussions": "discussions",
+    "website": "웹사이트"
   },
   "axios": {
     "messages": {
       "optimizeBackend": "v2rayA 서비스 주소를 변경하시겠습니까?",
       "noBackendFound": "{url}에서 v2rayA를 찾을 수 없습니다. 해당 주소에서 v2rayA가 실행 중인지 확인하세요.",
       "cannotCommunicate": [
-        "통신할 수 없습니다. 서비스가 실행 중이고 포트가 올바르게 열려 있다면 현재 브라우저가 HTTPS 사이트의 HTTP 리소스 접근을 허용하지 않기 때문일 수 있습니다. Chrome을 사용하거나 대체 HTTP 사이트로 전환해 보세요.",
-        "통신할 수 없습니다. Firefox는 HTTPS 사이트의 HTTP 리소스 접근을 허용하지 않습니다. 대체 HTTP 사이트로 전환해 보세요."
+        "통신할 수 없습니다. 서비스가 실행 중이고 포트가 열려 있다면 브라우저가 HTTPS 페이지의 HTTP 주소 접근을 막고 있을 수 있습니다. Chrome을 사용하거나 서비스 주소에서 HTTP로 GUI를 여세요.",
+        "통신할 수 없습니다. Firefox는 HTTPS 페이지의 HTTP 주소 접근을 허용하지 않습니다. 서비스 주소에서 HTTP로 GUI를 여세요(예: http://localhost:2017)."
       ]
     }
   },
@@ -450,6 +481,7 @@ export default {
       "global": "모두 프록시, LAN은 직접 연결",
       "minimal": "자주 쓰는 해외 서비스만 프록시, 나머지는 직접 연결",
       "russia": "러시아 사이트는 직접 연결, 예외와 나머지는 프록시",
+      "iran": "이란 사이트는 직접 연결, 나머지는 프록시",
       "ads": "광고 도메인 차단",
       "streaming": "스트리밍은 프록시 (Netflix, Disney, HBO, Prime Video, YouTube, Spotify, TikTok)",
       "social": "소셜 미디어는 프록시",
@@ -564,7 +596,12 @@ export default {
     "type": "유형",
     "loadBalance": "로드 밸런싱",
     "loadBalanceStrategy": "밸런싱 전략",
-    "roundRobin": "라운드 로빈 (Round Robin)"
+    "roundRobin": "라운드 로빈 (Round Robin)",
+    "strategies": {
+      "leastLoad": "최소 부하",
+      "roundRobin": "순차 선택",
+      "random": "무작위 선택"
+    }
   },
   "proxyGroup": {
     "searchNodes": "노드 검색...",
@@ -711,6 +748,8 @@ export default {
     "LINK_UNSUPPORTED_CIPHER": "지원되지 않는 암호화 방식: {cipher}. aes-128-gcm, aes-256-gcm, chacha20-ietf-poly1305 또는 2022-blake3 방식을 사용하세요",
     "LINK_MALFORMED": "잘못된 {protocol} 링크: {detail}",
     "SUBSCRIPTION_FETCH_FAILED": "{host}에서 구독 가져오기 실패: {detail}",
+    "NODE_DNS_INVALID": "이 서비스의 DNS 리스너를 가리키지 않는 순수 IP 기반 UDP, TCP, TLS, HTTPS DNS 주소를 사용하세요.",
+    "NODE_DNS_CONFLICT": "연결된 구독에서 노드 도메인 {domain}에 서로 다른 DNS를 사용합니다. 공유 도메인에는 같은 주소를 선택하세요.",
     "SUBSCRIPTION_EMPTY": "구독에 서버 없음.",
     "SUBSCRIPTION_NOT_FOUND": "구독 #{id} 없음. 페이지를 새로 고치세요.",
     "SERVER_NOT_FOUND": "서버 #{id} 없음 (서버 {count}개). 페이지를 새로 고치세요.",
@@ -803,5 +842,15 @@ export default {
     "wouldEmptyGroup": "모든 노드를 제거할 수 없습니다. 최소 하나의 노드는 유지되어야 합니다",
     "confirm": "제거",
     "success": "{group}에서 {count}개 노드가 제거되었습니다"
+  },
+  "nodeProbe": {
+    "mode": "노드 검사 모드",
+    "server": "서버 연결",
+    "proxy": "프록시 경유",
+    "url": "검사 URL",
+    "title": "노드 검사",
+    "hint": "대시보드와 노드 목록에 적용됩니다. 서버 연결은 서버 접속을 확인하고, 프록시 경유는 각 노드를 통해 웹사이트를 요청합니다.",
+    "urlHint": "비워 두면 https://gstatic.com/generate_204를 사용합니다. 요청 실패는 대상 웹사이트의 문제일 수도 있습니다.",
+    "invalidUrl": "인증 정보가 없는 HTTP(S) URL을 입력하세요."
   }
 };

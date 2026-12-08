@@ -3,7 +3,6 @@ package v2ray
 import (
 	"net"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/go-leo/slicex"
@@ -36,6 +35,69 @@ func (t *Template) SetAPI(serverData *ServerData) (port int, err error) {
 	// observatory
 	if serverData != nil {
 		t.setBalancerConfiguration(serverData, port)
+
+		// Upstream supports native strategies for ordinary proxy groups. Keep
+		// that path, but skip groups already managed by v2rayA's per-group
+		// round-robin implementation to avoid duplicate balancer tags.
+		localBalancerTags := make(map[string]bool)
+		for _, group := range t.balancerGroups {
+			localBalancerTags[group.Tag] = true
+		}
+		var upstreamBalancerTags []string
+		for outbound, isGroup := range t.outNames() {
+			if !isGroup || localBalancerTags[outbound] || localBalancerTags[GroupWrapper(outbound)] {
+				continue
+			}
+
+			outboundSetting := serverData.OutboundName2Setting[outbound]
+			strategy := outboundSetting.Type
+			interval, err := time.ParseDuration(outboundSetting.ProbeInterval)
+			if err != nil {
+				log.Warn("observatory: %v", err)
+				interval = 10 * time.Second
+			}
+			var selector []string
+			for _, serverObj := range serverData.OutboundName2ServerObjs[outbound] {
+				selector = append(selector, GroupWrapper(serverObj.GetName()))
+			}
+			if len(selector) == 0 {
+				continue
+			}
+			fallback := "block"
+			if len(selector) > 0 {
+				fallback = selector[0]
+			}
+
+			t.Routing.Balancers = append(t.Routing.Balancers, coreObj.Balancer{
+				Tag:         outbound,
+				Selector:    selector,
+				FallbackTag: fallback,
+				Strategy: coreObj.BalancerStrategy{
+					Type: strategy.String(),
+				},
+			})
+			upstreamBalancerTags = append(upstreamBalancerTags, outbound)
+
+			probeURL := outboundSetting.ProbeURL
+			if _, err := url.Parse(probeURL); err != nil {
+				log.Warn("observatory: %v", err)
+				probeURL = "https://gstatic.com/generate_204"
+			}
+			if t.MultiObservatory == nil {
+				t.MultiObservatory = &coreObj.MultiObservatory{}
+			}
+			t.MultiObservatory.Observers = append(t.MultiObservatory.Observers, coreObj.ObservatoryItem{
+				Tag: outbound,
+				Settings: coreObj.Observatory{
+					SubjectSelector: selector,
+					ProbeURL:        probeURL,
+					ProbeInterval:   interval.String(),
+				},
+			})
+		}
+		if len(upstreamBalancerTags) > 0 && t.Variant == where.V2rayaCore {
+			t.ApiCloses = append(t.ApiCloses, ObservatoryProducer(port, upstreamBalancerTags))
+		}
 	}
 	t.API = &coreObj.APIObject{
 		Tag:      "api-out",
@@ -84,54 +146,68 @@ func (t *Template) setBalancerConfiguration(serverData *ServerData, apiPort int)
 
 		outboundSetting := serverData.OutboundName2Setting[outboundName]
 		strategy := outboundSetting.LoadBalanceStrategy
+		if !outboundSetting.LoadBalanceEnabled {
+			strategy = outboundSetting.Type.String()
+			if strategy == "" {
+				strategy = configure.RoundRobin.String()
+			}
+		}
 
+		fallbackTag := selector[0]
+		balancerTag := groupTag
+		observerTag := groupTag
+		if !outboundSetting.LoadBalanceEnabled {
+			balancerTag = outboundName
+			observerTag = outboundName
+			if servers := serverData.OutboundName2ServerObjs[outboundName]; len(servers) > 0 {
+				fallbackTag = GroupWrapper(servers[0].GetName())
+			}
+		}
 		t.Routing.Balancers = append(t.Routing.Balancers, coreObj.Balancer{
-			Tag:      groupTag,
-			Selector: selector,
+			Tag:         balancerTag,
+			Selector:    selector,
+			FallbackTag: fallbackTag,
 			Strategy: coreObj.BalancerStrategy{
 				Type: strategy,
 			},
 		})
 
-		if strings.ToLower(strategy) == "leastping" {
-			interval, err := time.ParseDuration(outboundSetting.ProbeInterval)
-			if err != nil {
-				log.Warn("observatory: invalid duration %q for outbound group %q (key %q), using default 10s: %v",
-					outboundSetting.ProbeInterval, groupTag, outboundName, err)
-				interval = 10 * time.Second
-			}
-			probeUrl := outboundSetting.ProbeURL
-			if _, err := url.Parse(probeUrl); err != nil {
-				log.Warn("observatory: invalid probe URL %q for outbound group %q (key %q), using default %q: %v",
-					probeUrl, groupTag, outboundName, "https://gstatic.com/generate_204", err)
-				probeUrl = "https://gstatic.com/generate_204"
-			}
-
-			// v2raya_core uses one observer per strategy that requires latency data.
-			if t.MultiObservatory == nil {
-				t.MultiObservatory = &coreObj.MultiObservatory{}
-			}
-			t.MultiObservatory.Observers = append(t.MultiObservatory.Observers, coreObj.ObservatoryItem{
-				Tag: groupTag,
-				Settings: coreObj.Observatory{
-					SubjectSelector: selector,
-					PingConfig: &coreObj.PingConfig{
-						Destination: probeUrl,
-						Interval:    interval.String(),
-					},
-					// Keep legacy fields for backward compatibility with older custom cores.
-					ProbeURL:      probeUrl,
-					ProbeInterval: interval.String(),
-				},
-			})
+		interval, err := time.ParseDuration(outboundSetting.ProbeInterval)
+		if err != nil {
+			log.Warn("observatory: invalid duration %q for outbound group %q (key %q), using default 10s: %v",
+				outboundSetting.ProbeInterval, groupTag, outboundName, err)
+			interval = 10 * time.Second
 		}
+		probeUrl := outboundSetting.ProbeURL
+		if _, err := url.Parse(probeUrl); err != nil {
+			log.Warn("observatory: invalid probe URL %q for outbound group %q (key %q), using default %q: %v",
+				probeUrl, groupTag, outboundName, "https://gstatic.com/generate_204", err)
+			probeUrl = "https://gstatic.com/generate_204"
+		}
+
+		// v2raya_core uses an explicit observer for native balancer strategies.
+		if t.MultiObservatory == nil {
+			t.MultiObservatory = &coreObj.MultiObservatory{}
+		}
+		t.MultiObservatory.Observers = append(t.MultiObservatory.Observers, coreObj.ObservatoryItem{
+			Tag: observerTag,
+			Settings: coreObj.Observatory{
+				SubjectSelector: selector,
+				ProbeURL:        probeUrl,
+				ProbeInterval:   interval.String(),
+			},
+		})
 	}
 	if t.MultiObservatory != nil || t.Observatory != nil {
 		// v2raya_core supports ObservatoryService via the v2ray-compat gRPC path.
 		if t.Variant == where.V2rayaCore {
 			var observatoryTags []string
 			for _, group := range t.balancerGroups {
+				outboundSetting := serverData.OutboundName2Setting[group.OutboundName]
 				observatoryTags = append(observatoryTags, group.Tag)
+				if !outboundSetting.LoadBalanceEnabled {
+					observatoryTags[len(observatoryTags)-1] = group.OutboundName
+				}
 			}
 			t.ApiCloses = append(t.ApiCloses, ObservatoryProducer(apiPort, observatoryTags))
 		}
