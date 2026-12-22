@@ -52,7 +52,9 @@ func TestPutOutboundStrategySettings(t *testing.T) {
 			}
 			wantCode, wantSetting := common.Code(common.FAIL), before
 			if tc.valid {
-				wantCode, wantSetting = common.SUCCESS, setting
+				wantSetting = setting
+				wantSetting.LoadBalanceStrategy = configure.LoadBalanceStrategyRoundRobin
+				wantCode = common.SUCCESS
 			}
 			if response.Code != wantCode {
 				t.Fatalf("unexpected response: %s", recorder.Body.String())
