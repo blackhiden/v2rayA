@@ -76,6 +76,7 @@ export default {
     "expires": "Expira em {date}"
   },
   "common": {
+    "storageBlocked": "Para abrir o v2rayA, permita que este site armazene dados no navegador e recarregue a página.",
     "optional": "opcional",
     "dashboard": "Painel",
     "proxies": "Proxies",

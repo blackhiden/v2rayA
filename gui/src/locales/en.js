@@ -76,6 +76,7 @@ export default {
     "expires": "Expires {date}"
   },
   "common": {
+    "storageBlocked": "Allow this site to store data in your browser, then reload the page to open v2rayA.",
     "optional": "optional",
     "dashboard": "Dashboard",
     "proxies": "Proxies",
