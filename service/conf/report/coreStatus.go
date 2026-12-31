@@ -3,9 +3,9 @@ package report
 import (
 	"fmt"
 	jsoniter "github.com/json-iterator/go"
+	"github.com/v2rayA/v2rayA/db/configure"
 	"github.com/v2rayA/v2rayA/kernel/v2ray"
 	"github.com/v2rayA/v2rayA/kernel/v2ray/asset"
-	"github.com/v2rayA/v2rayA/db/configure"
 	"net"
 	"strconv"
 	"strings"
@@ -36,10 +36,19 @@ func (r *CoreStatusReporter) FromApiListening() (ok bool, report string) {
 	var t v2ray.Template
 	_ = jsoniter.Unmarshal(b, &t)
 	var apiPort int
-	for _, inbound := range t.Inbounds {
-		if strings.HasPrefix(inbound.Tag, "api-in") {
-			apiPort = inbound.Port
-			break
+	if t.API != nil && t.API.Listen != "" {
+		if _, portStr, err := net.SplitHostPort(t.API.Listen); err == nil {
+			if p, err := strconv.Atoi(portStr); err == nil {
+				apiPort = p
+			}
+		}
+	}
+	if apiPort == 0 {
+		for _, inbound := range t.Inbounds {
+			if strings.HasPrefix(inbound.Tag, "api-in") {
+				apiPort = inbound.Port
+				break
+			}
 		}
 	}
 	if apiPort == 0 {

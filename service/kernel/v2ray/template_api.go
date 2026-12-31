@@ -3,6 +3,7 @@ package v2ray
 import (
 	"net"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/go-leo/slicex"
@@ -103,6 +104,7 @@ func (t *Template) SetAPI(serverData *ServerData) (port int, err error) {
 		Tag:      "api-out",
 		Services: services,
 	}
+	t.API.Listen = "127.0.0.1:" + strconv.Itoa(port)
 	t.Stats = &struct{}{}
 	if t.Policy == nil {
 		t.Policy = &coreObj.Policy{}
@@ -111,20 +113,6 @@ func (t *Template) SetAPI(serverData *ServerData) (port int, err error) {
 	t.Policy.System.StatsOutboundDownlink = true
 	t.ApiCloses = append(t.ApiCloses, TrafficProducer(port))
 
-	t.Inbounds = append(t.Inbounds, coreObj.Inbound{
-		Port:     port,
-		Protocol: "dokodemo-door",
-		Listen:   "127.0.0.1",
-		Settings: &coreObj.InboundSettings{
-			Address: "127.0.0.1",
-		},
-		Tag: "api-in",
-	})
-	t.Routing.Rules = append(t.Routing.Rules, coreObj.RoutingRule{
-		Type:        "field",
-		InboundTag:  []string{"api-in"},
-		OutboundTag: "api-out",
-	})
 	t.ApiPort = port
 	return port, nil
 }

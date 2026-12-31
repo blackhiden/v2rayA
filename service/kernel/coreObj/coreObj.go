@@ -70,6 +70,7 @@ func PinnedPeerCertSha256Hex(pin string) (string, error) {
 type APIObject struct {
 	Tag      string   `json:"tag"`
 	Services []string `json:"services"`
+	Listen   string   `json:"listen,omitempty"`
 }
 type MultiObservatory struct {
 	Observers []ObservatoryItem `json:"observers"`
@@ -307,6 +308,8 @@ type OutboundObject struct {
 	ProxySettings  *ProxySettings  `json:"proxySettings,omitempty"`
 	Mux            *Mux            `json:"mux,omitempty"`
 	Balancers      []string        `json:"-"`
+	// Optional lets v2raya_core block this outbound instead of refusing the config.
+	Optional bool `json:"optional,omitempty"`
 }
 type OutboundUser struct {
 	User  string `json:"user"`
