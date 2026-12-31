@@ -21,6 +21,7 @@ const (
 )
 
 type OutboundSetting struct {
+	AutoAdd       bool            `json:"autoAdd"`
 	ProbeURL      string          `json:"probeURL"`
 	ProbeInterval string          `json:"probeInterval"`
 	Type          ObservatoryType `json:"type"`
@@ -32,6 +33,15 @@ type OutboundSetting struct {
 	Selected            string `json:"selected,omitempty"`
 	LoadBalanceEnabled  bool   `json:"loadBalanceEnabled"`
 	LoadBalanceStrategy string `json:"loadBalanceStrategy"`
+}
+
+func HasAutomaticGroup() bool {
+	for _, name := range GetOutbounds() {
+		if GetOutboundSetting(name).AutoAdd {
+			return true
+		}
+	}
+	return false
 }
 
 // DefaultOutboundSetting returns an OutboundSetting with default values.

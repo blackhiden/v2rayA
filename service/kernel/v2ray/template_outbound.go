@@ -3,6 +3,7 @@ package v2ray
 import (
 	"fmt"
 	"net"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -219,6 +220,15 @@ func resolveEffectiveBackend(obj serverObj.ServerObj, setting *configure.Setting
 	return ""
 }
 
+// blockedNode stands in for a node of an automatic group that cannot be configured.
+func blockedNode(tag string, err error) serverObj.Configuration {
+	log.Warn("node %v is skipped: %v", tag, err)
+	return serverObj.Configuration{
+		CoreOutbound: coreObj.OutboundObject{Tag: tag, Protocol: "blackhole"},
+		UDPSupport:   true,
+	}
+}
+
 func (t *Template) resolveOutbounds(
 	serverData *ServerData,
 ) (supportUDP map[string]bool, outboundTags []string, err error) {
@@ -240,6 +250,25 @@ func (t *Template) resolveOutbounds(
 	var extraOutbounds []coreObj.OutboundObject
 	var outbounds []_outbound
 	setting := configure.GetSettingNotNil()
+	groups := map[string]configure.OutboundSetting{}
+	for _, name := range configure.GetOutbounds() {
+		groups[name] = configure.GetOutboundSetting(name)
+	}
+	// A broken node that nobody picked must not stop the core.
+	optionalFor := func(si *serverInfo) bool {
+		for name, infos := range serverData.OutboundName2ServerInfos {
+			if !slices.ContainsFunc(infos, func(other *serverInfo) bool {
+				return other.Info == si.Info
+			}) {
+				continue
+			}
+			group := groups[name]
+			if !group.AutoAdd || group.Selected == si.Info.ExportToURL() {
+				return false
+			}
+		}
+		return true
+	}
 	// Load balancing is a proxy-group concern. Build every group from the
 	// outbound name instead of grouping by server object; the latter split a
 	// group containing different servers into unrelated one-member balancers.
@@ -263,6 +292,7 @@ func (t *Template) resolveOutbounds(
 				t.serverInfoMap[si.Info.GetName()] = si
 			}
 			sInfo := sInfos[0]
+			optional := optionalFor(sInfo)
 			index := serverInfo2Index[sInfo]
 			c, err := sInfo.Info.Configuration(serverObj.PriorInfo{
 				Variant:     t.Variant,
@@ -271,9 +301,13 @@ func (t *Template) resolveOutbounds(
 				PluginPort:  sInfo.PluginPort,
 				Backend:     resolveEffectiveBackend(sInfo.Info, setting),
 			})
-			if err != nil {
+			if err != nil && !optional {
 				return nil, nil, err
 			}
+			if err != nil {
+				c = blockedNode(outboundName, err)
+			}
+			c.CoreOutbound.Optional = optional
 			t.serverInfoMap[outboundName] = sInfo
 			extraOutbounds = append(extraOutbounds, c.ExtraOutbounds...)
 			outbounds = append(outbounds, _outbound{weight: index, outbound: c.CoreOutbound, balancer: false})
@@ -284,6 +318,7 @@ func (t *Template) resolveOutbounds(
 
 		var selector []string
 		for _, sInfo := range sInfos {
+			optional := optionalFor(sInfo)
 			index := serverInfo2Index[sInfo]
 			memberTag := fmt.Sprintf("%s_%d", groupTag, index)
 			if !outboundSetting.LoadBalanceEnabled && outboundSetting.Type.String() != "" {
@@ -296,9 +331,13 @@ func (t *Template) resolveOutbounds(
 				PluginPort:  sInfo.PluginPort,
 				Backend:     resolveEffectiveBackend(sInfo.Info, setting),
 			})
-			if err != nil {
+			if err != nil && !optional {
 				return nil, nil, err
 			}
+			if err != nil {
+				c = blockedNode(memberTag, err)
+			}
+			c.CoreOutbound.Optional = optional
 			t.serverInfoMap[memberTag] = sInfo
 			extraOutbounds = append(extraOutbounds, c.ExtraOutbounds...)
 			outbounds = append(outbounds, _outbound{weight: index, outbound: c.CoreOutbound, balancer: true})
@@ -325,6 +364,17 @@ func (t *Template) resolveOutbounds(
 	})
 	for _, v := range outbounds {
 		t.Outbounds = append(t.Outbounds, v.outbound)
+	}
+	// An empty catalog must not make an automatic group fall through to direct.
+	for _, name := range configure.GetOutbounds() {
+		if groups[name].AutoAdd && len(serverData.OutboundName2ServerObjs[name]) == 0 {
+			blocked := coreObj.OutboundObject{Tag: name, Protocol: "blackhole"}
+			if name == configure.DefaultOutboundName {
+				t.Outbounds = append([]coreObj.OutboundObject{blocked}, t.Outbounds...)
+			} else {
+				t.Outbounds = append(t.Outbounds, blocked)
+			}
+		}
 	}
 	t.Outbounds = append(t.Outbounds, coreObj.OutboundObject{
 		Tag:      "direct",

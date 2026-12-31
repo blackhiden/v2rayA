@@ -584,6 +584,8 @@ export default {
     "saveFailed": "Failed to save RoutingA: {message}"
   },
   "outbound": {
+    "autoAdd": "Include all catalog nodes",
+    "autoAddHelp": "Includes every node from all subscriptions and standalone entries. Turn off to keep the current members and edit them manually.",
     "addMessage": "Please input the proxy group name you want to add:",
     "deleteMessage": "Delete proxy group \"{outboundName}\"? Its nodes will be disconnected. This cannot be undone.",
     "added": "Proxy group added",
@@ -594,7 +596,7 @@ export default {
     "settingSaveFailed": "Failed to save proxy group settings: {message}",
     "probeUrl": "Probe URL",
     "probeInterval": "Probe Interval",
-    "type": "Type",
+    "type": "Auto-selection strategy",
     "loadBalance": "Load Balancing",
     "loadBalanceStrategy": "Balancing Strategy",
     "roundRobin": "Round Robin",

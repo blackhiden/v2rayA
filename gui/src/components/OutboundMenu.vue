@@ -14,6 +14,7 @@ import {
   mdiSitemapOutline,
 } from "@mdi/js";
 import { useDialog, useOutboundGroups } from "@/composables";
+import { getOutbounds } from "@/api";
 import OutboundGroupDialog from "@/dialogs/OutboundGroup.vue";
 import ProxyGroupPanel from "@/components/ProxyGroupPanel.vue";
 import { useAppStore } from "@/stores/app";
@@ -34,9 +35,19 @@ function select(outbound: string) {
   open.value = false;
 }
 
-function settings(outbound: string) {
+async function settings(outbound: string) {
   open.value = false;
-  openDialog(OutboundGroupDialog, { outbound }, { width: 440 });
+  const saved = await openDialog<boolean>(
+    OutboundGroupDialog,
+    { outbound },
+    { width: 440 },
+  ).result;
+  if (saved) {
+    const response = await getOutbounds().catch(() => null);
+    if (response)
+      store.setOutbounds(response.outbounds, response.automaticOutbounds);
+    emit("changed");
+  }
 }
 
 function openPanel() {

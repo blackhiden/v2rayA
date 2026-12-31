@@ -257,7 +257,7 @@ async function startSession() {
   });
   void getOutbounds()
     .then((r) => {
-      store.setOutbounds(r.outbounds);
+      store.setOutbounds(r.outbounds, r.automaticOutbounds);
       if (r.activeOutboundName) {
         store.activeOutboundName = r.activeOutboundName;
       }

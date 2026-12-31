@@ -109,7 +109,11 @@ export const deleteV2ray = () =>
 
 // ---- outbound groups ---------------------------------------------------------
 export const getOutbounds = () =>
-  call<{ outbounds: string[]; activeOutboundName?: string }>({
+  call<{
+    outbounds: string[];
+    automaticOutbounds?: string[];
+    activeOutboundName?: string;
+  }>({
     url: "outbounds",
     method: "get",
   });
@@ -120,6 +124,7 @@ export const putActiveOutbound = (body: { activeOutboundName: string }) =>
     data: body,
   });
 export interface OutboundSetting {
+  autoAdd?: boolean;
   probeURL: string;
   probeInterval: string;
   type: string;
