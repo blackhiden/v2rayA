@@ -70,6 +70,7 @@ func PinnedPeerCertSha256Hex(pin string) (string, error) {
 type APIObject struct {
 	Tag      string   `json:"tag"`
 	Services []string `json:"services"`
+	Listen   string   `json:"listen,omitempty"`
 }
 type MultiObservatory struct {
 	Observers []ObservatoryItem `json:"observers"`
